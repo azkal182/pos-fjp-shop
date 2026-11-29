@@ -1,0 +1,188 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { FileDown, Loader2 } from "lucide-react"
+import { format } from "date-fns"
+import { Button } from "@/components/ui/button"
+import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
+import { DataTable, type Column } from "@/components/shared/DataTable"
+import { Pagination } from "@/components/shared/Pagination"
+import { Skeleton } from "@/components/ui/skeleton"
+import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
+import { useSettingsStore } from "@/stores/settings.store"
+import { AssetReportPdf } from "../pdf/AssetReportPdf"
+import type { AssetReport as AssetReportType, AssetReportItem } from "../types/report.types"
+
+const PAGE_LIMIT = 20
+
+export function AssetReport() {
+  const [data, setData] = useState<AssetReportType | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const { exportPdf, isGenerating } = usePdfExport()
+  const { reload } = useSettingsStore()
+
+  useEffect(() => {
+    fetch("/api/reports/assets")
+      .then((r) => r.json())
+      .then((json) => setData(json.data ?? null))
+      .catch(() => {})
+      .finally(() => setIsLoading(false))
+  }, [])
+
+  async function handleExportPdf() {
+    if (!data) return
+    await reload()
+    const freshStore = useSettingsStore.getState().store
+    const filename = `laporan-assets-${format(new Date(), "yyyyMMdd")}.pdf`
+    const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
+
+    await exportPdf(
+      <AssetReportPdf
+        data={data}
+        storeName={freshStore.storeName || "FJP Shop"}
+        storeAddress={freshStore.storeAddress}
+        storePhone={freshStore.storePhone}
+        logoUrl={logoBase64 || undefined}
+      />,
+      filename
+    )
+  }
+
+  if (isLoading) return <Skeleton className="h-64 w-full" />
+
+  if (!data) return null
+
+  const total = data.items.length
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
+  const currentPage = Math.min(page, totalPages)
+  const startIndex = (currentPage - 1) * PAGE_LIMIT
+  const paginatedRows = data.items
+    .slice(startIndex, startIndex + PAGE_LIMIT)
+    .map((item, i) => ({ ...item, no: startIndex + i + 1 }))
+
+  const columns: Column<AssetReportItem & { no: number }>[] = [
+    {
+      header: "#",
+      render: (row) => <span className="text-sm text-muted-foreground">{row.no}</span>,
+    },
+    {
+      header: "Produk",
+      render: (row) => (
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <p className="font-medium text-sm">{row.productName}</p>
+            <span
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                row.isActive
+                  ? "bg-green-100 text-green-800 border-green-200 dark:bg-green-950/40 dark:text-green-400 dark:border-green-800"
+                  : "bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700"
+              }`}
+            >
+              {row.isActive ? "Aktif" : "Nonaktif"}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {row.categoryName} · <span className="font-mono">{row.productCode}</span> · {row.unit}
+          </p>
+        </div>
+      ),
+    },
+    {
+      header: "Jumlah Asset",
+      render: (row) => (
+        <div>
+          <span className="text-sm font-semibold tabular-nums">
+            {row.stock.toLocaleString("id-ID")} {row.unit}
+          </span>
+          {row.reservedStock > 0 && (
+            <p className="text-xs text-orange-600">
+              Pending penjualan: {row.reservedStock.toLocaleString("id-ID")} · Tersedia: {row.availableStock.toLocaleString("id-ID")}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: "Harga Beli",
+      render: (row) => <CurrencyDisplay amount={row.buyPrice} className="text-sm" />,
+    },
+    {
+      header: "Harga Jual",
+      render: (row) => <CurrencyDisplay amount={row.sellPrice} className="text-sm" />,
+    },
+    {
+      header: "Nilai Asset (Harga Beli)",
+      render: (row) => <CurrencyDisplay amount={row.totalAssetBuy} className="text-sm font-semibold" />,
+    },
+    {
+      header: "Nilai Asset (Harga Jual)",
+      render: (row) => <CurrencyDisplay amount={row.totalAssetSell} className="text-sm font-semibold text-green-600" />,
+    },
+  ]
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Export */}
+      <div className="flex items-center justify-between">
+        <div />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExportPdf}
+          disabled={isGenerating}
+          className="gap-2 shrink-0"
+        >
+          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+          Export PDF
+        </Button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-lg border bg-card p-4">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Produk</p>
+          <p className="text-xl font-bold">{data.totalProducts.toLocaleString("id-ID")}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Total Qty Asset: {data.totalAssetQty.toLocaleString("id-ID")}
+            {data.totalReservedQty > 0 ? ` (${data.totalReservedQty.toLocaleString("id-ID")} pending)` : ""}
+          </p>
+        </div>
+        <div className="rounded-lg border bg-card p-4">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Beli)</p>
+          <CurrencyDisplay amount={data.totalAssetBuyValue} className="text-xl font-bold" />
+          <p className="text-xs text-muted-foreground mt-0.5">Modal stok saat ini</p>
+        </div>
+        <div className="rounded-lg border border-green-200 dark:border-green-900/50 bg-card p-4">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Jual)</p>
+          <CurrencyDisplay amount={data.totalAssetSellValue} className="text-xl font-bold text-green-600" />
+          <p className="text-xs text-muted-foreground mt-0.5">Estimasi nilai jual</p>
+        </div>
+        <div className="rounded-lg border border-blue-200 dark:border-blue-900/50 bg-card p-4">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Potensi Profit</p>
+          <CurrencyDisplay amount={data.potentialProfit} className="text-xl font-bold text-blue-600" />
+          <p className="text-xs text-muted-foreground mt-0.5">Selisih nilai jual & beli</p>
+        </div>
+      </div>
+
+      {/* Table + Pagination */}
+      <div className="space-y-2">
+        <DataTable
+          columns={columns}
+          data={paginatedRows}
+          emptyMessage="Belum ada data produk"
+          keyExtractor={(r) => r.productId}
+        />
+        <Pagination
+          meta={{
+            page: currentPage,
+            limit: PAGE_LIMIT,
+            total,
+            totalPages,
+          }}
+          onPageChange={setPage}
+        />
+      </div>
+    </div>
+  )
+}

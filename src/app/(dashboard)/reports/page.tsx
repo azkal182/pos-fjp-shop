@@ -6,6 +6,7 @@ import { SalesReport } from "@/features/reports/components/SalesReport"
 import { ProductReport } from "@/features/reports/components/ProductReport"
 import { DebtReport } from "@/features/reports/components/DebtReport"
 import { ProfitReport } from "@/features/reports/components/ProfitReport"
+import { AssetReport } from "@/features/reports/components/AssetReport"
 
 export default function ReportsPage() {
   return (
@@ -16,6 +17,7 @@ export default function ReportsPage() {
           <TabsTrigger value="products">Produk</TabsTrigger>
           <TabsTrigger value="debts">Hutang</TabsTrigger>
           <TabsTrigger value="profit">Profit</TabsTrigger>
+          <TabsTrigger value="assets">Assets</TabsTrigger>
         </TabsList>
 
         <TabsContent value="sales" className="mt-6">
@@ -29,6 +31,9 @@ export default function ReportsPage() {
         </TabsContent>
         <TabsContent value="profit" className="mt-6">
           <ProfitReport />
+        </TabsContent>
+        <TabsContent value="assets" className="mt-6">
+          <AssetReport />
         </TabsContent>
       </Tabs>
     </PageWrapper>

@@ -5,6 +5,8 @@ import { ValidationError } from "@/lib/exceptions"
 import { getAgingCategories } from "@/features/debts/services/debt-aging.service"
 import { classifyDebtClient } from "@/features/debts/utils/aging.utils"
 import type {
+  AssetReport,
+  AssetReportItem,
   DebtReport,
   PartyProductMatrixReport,
   PartyProductMatrixRow,
@@ -522,5 +524,66 @@ export async function getProfitReport(
     totalNewDebt,
     totalDebtPaymentsReceived,
     data,
+  }
+}
+
+// ─── Asset Report ─────────────────────────────────────────────────────────────
+// Snapshot asset saat ini: jumlah asset = stock (stok fisik sebelum penjualan DRAFT dikonfirmasi)
+
+export async function getAssetReport(): Promise<AssetReport> {
+  const products = await prisma.product.findMany({
+    include: {
+      category: { select: { name: true } },
+    },
+    orderBy: [
+      { isActive: "desc" },
+      { name: "asc" },
+    ],
+  })
+
+  let totalAssetQty = 0
+  let totalReservedQty = 0
+  let totalAssetBuyValue = 0
+  let totalAssetSellValue = 0
+
+  const items: AssetReportItem[] = products.map((p) => {
+    const stock = p.stock
+    const reservedStock = p.reservedStock
+    const availableStock = stock - reservedStock
+    const buyPrice = Number(p.buyPrice)
+    const sellPrice = Number(p.sellPrice)
+    const totalAssetBuy = stock * buyPrice
+    const totalAssetSell = stock * sellPrice
+
+    totalAssetQty += stock
+    totalReservedQty += reservedStock
+    totalAssetBuyValue += totalAssetBuy
+    totalAssetSellValue += totalAssetSell
+
+    return {
+      productId: p.id,
+      productCode: p.code,
+      productName: p.name,
+      categoryName: p.category.name,
+      unit: p.unit,
+      isActive: p.isActive,
+      stock,
+      reservedStock,
+      availableStock,
+      buyPrice,
+      sellPrice,
+      totalAssetBuy,
+      totalAssetSell,
+    }
+  })
+
+  return {
+    items,
+    totalProducts: items.length,
+    totalAssetQty,
+    totalReservedQty,
+    totalAssetBuyValue,
+    totalAssetSellValue,
+    potentialProfit: totalAssetSellValue - totalAssetBuyValue,
   }
 }

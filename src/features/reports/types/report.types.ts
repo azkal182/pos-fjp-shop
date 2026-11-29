@@ -105,3 +105,31 @@ export interface ProfitReport {
   totalDebtPaymentsReceived: number
   data: ProfitDataPoint[]
 }
+
+// ─── Asset Report ─────────────────────────────────────────────────────────────
+
+export interface AssetReportItem {
+  productId: string
+  productCode: string
+  productName: string
+  categoryName: string
+  unit: string
+  isActive: boolean
+  stock: number          // jumlah asset (stok fisik termasuk yang sedang di-reserve DRAFT)
+  reservedStock: number  // stok dalam proses penjualan (belum dikonfirmasi)
+  availableStock: number // stock - reservedStock
+  buyPrice: number
+  sellPrice: number
+  totalAssetBuy: number  // stock * buyPrice
+  totalAssetSell: number // stock * sellPrice
+}
+
+export interface AssetReport {
+  items: AssetReportItem[]
+  totalProducts: number
+  totalAssetQty: number
+  totalReservedQty: number
+  totalAssetBuyValue: number
+  totalAssetSellValue: number
+  potentialProfit: number
+}
