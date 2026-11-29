@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { FileDown, Loader2 } from "lucide-react"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { DataTable, type Column } from "@/components/shared/DataTable"
 import { Pagination } from "@/components/shared/Pagination"
@@ -18,23 +20,29 @@ const PAGE_LIMIT = 20
 export function AssetReport() {
   const [data, setData] = useState<AssetReportType | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [onlyActive, setOnlyActive] = useState(true)
   const [page, setPage] = useState(1)
   const { exportPdf, isGenerating } = usePdfExport()
   const { reload } = useSettingsStore()
 
   useEffect(() => {
-    fetch("/api/reports/assets")
+    setIsLoading(true)
+    fetch(`/api/reports/assets?onlyActive=${onlyActive}`)
       .then((r) => r.json())
-      .then((json) => setData(json.data ?? null))
+      .then((json) => {
+        setData(json.data ?? null)
+        setPage(1)
+      })
       .catch(() => {})
       .finally(() => setIsLoading(false))
-  }, [])
+  }, [onlyActive])
 
   async function handleExportPdf() {
     if (!data) return
     await reload()
     const freshStore = useSettingsStore.getState().store
-    const filename = `laporan-assets-${format(new Date(), "yyyyMMdd")}.pdf`
+    const suffix = onlyActive ? "aktif" : "semua"
+    const filename = `laporan-assets-${suffix}-${format(new Date(), "yyyyMMdd")}.pdf`
     const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
 
     await exportPdf(
@@ -49,15 +57,11 @@ export function AssetReport() {
     )
   }
 
-  if (isLoading) return <Skeleton className="h-64 w-full" />
-
-  if (!data) return null
-
-  const total = data.items.length
+  const total = data?.items.length ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
   const currentPage = Math.min(page, totalPages)
   const startIndex = (currentPage - 1) * PAGE_LIMIT
-  const paginatedRows = data.items
+  const paginatedRows = (data?.items ?? [])
     .slice(startIndex, startIndex + PAGE_LIMIT)
     .map((item, i) => ({ ...item, no: startIndex + i + 1 }))
 
@@ -123,14 +127,24 @@ export function AssetReport() {
 
   return (
     <div className="space-y-6">
-      {/* Header + Export */}
-      <div className="flex items-center justify-between">
-        <div />
+      {/* Header + Toggle Filter + Export */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2">
+          <Switch
+            id="asset-only-active"
+            checked={onlyActive}
+            onCheckedChange={setOnlyActive}
+          />
+          <Label htmlFor="asset-only-active" className="text-sm font-medium cursor-pointer">
+            {onlyActive ? "Hanya Produk Aktif" : "Semua Produk (Aktif & Nonaktif)"}
+          </Label>
+        </div>
+
         <Button
           variant="outline"
           size="sm"
           onClick={handleExportPdf}
-          disabled={isGenerating}
+          disabled={isGenerating || isLoading || !data}
           className="gap-2 shrink-0"
         >
           {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
@@ -138,51 +152,57 @@ export function AssetReport() {
         </Button>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Produk</p>
-          <p className="text-xl font-bold">{data.totalProducts.toLocaleString("id-ID")}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Total Qty Asset: {data.totalAssetQty.toLocaleString("id-ID")}
-            {data.totalReservedQty > 0 ? ` (${data.totalReservedQty.toLocaleString("id-ID")} pending)` : ""}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Beli)</p>
-          <CurrencyDisplay amount={data.totalAssetBuyValue} className="text-xl font-bold" />
-          <p className="text-xs text-muted-foreground mt-0.5">Modal stok saat ini</p>
-        </div>
-        <div className="rounded-lg border border-green-200 dark:border-green-900/50 bg-card p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Jual)</p>
-          <CurrencyDisplay amount={data.totalAssetSellValue} className="text-xl font-bold text-green-600" />
-          <p className="text-xs text-muted-foreground mt-0.5">Estimasi nilai jual</p>
-        </div>
-        <div className="rounded-lg border border-blue-200 dark:border-blue-900/50 bg-card p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Potensi Profit</p>
-          <CurrencyDisplay amount={data.potentialProfit} className="text-xl font-bold text-blue-600" />
-          <p className="text-xs text-muted-foreground mt-0.5">Selisih nilai jual & beli</p>
-        </div>
-      </div>
+      {isLoading ? (
+        <Skeleton className="h-64 w-full" />
+      ) : data ? (
+        <>
+          {/* Summary Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-lg border bg-card p-4">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Produk</p>
+              <p className="text-xl font-bold">{data.totalProducts.toLocaleString("id-ID")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Total Qty Asset: {data.totalAssetQty.toLocaleString("id-ID")}
+                {data.totalReservedQty > 0 ? ` (${data.totalReservedQty.toLocaleString("id-ID")} pending)` : ""}
+              </p>
+            </div>
+            <div className="rounded-lg border bg-card p-4">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Beli)</p>
+              <CurrencyDisplay amount={data.totalAssetBuyValue} className="text-xl font-bold" />
+              <p className="text-xs text-muted-foreground mt-0.5">Modal stok saat ini</p>
+            </div>
+            <div className="rounded-lg border border-green-200 dark:border-green-900/50 bg-card p-4">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Jual)</p>
+              <CurrencyDisplay amount={data.totalAssetSellValue} className="text-xl font-bold text-green-600" />
+              <p className="text-xs text-muted-foreground mt-0.5">Estimasi nilai jual</p>
+            </div>
+            <div className="rounded-lg border border-blue-200 dark:border-blue-900/50 bg-card p-4">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Potensi Profit</p>
+              <CurrencyDisplay amount={data.potentialProfit} className="text-xl font-bold text-blue-600" />
+              <p className="text-xs text-muted-foreground mt-0.5">Selisih nilai jual & beli</p>
+            </div>
+          </div>
 
-      {/* Table + Pagination */}
-      <div className="space-y-2">
-        <DataTable
-          columns={columns}
-          data={paginatedRows}
-          emptyMessage="Belum ada data produk"
-          keyExtractor={(r) => r.productId}
-        />
-        <Pagination
-          meta={{
-            page: currentPage,
-            limit: PAGE_LIMIT,
-            total,
-            totalPages,
-          }}
-          onPageChange={setPage}
-        />
-      </div>
+          {/* Table + Pagination */}
+          <div className="space-y-2">
+            <DataTable
+              columns={columns}
+              data={paginatedRows}
+              emptyMessage="Belum ada data produk"
+              keyExtractor={(r) => r.productId}
+            />
+            <Pagination
+              meta={{
+                page: currentPage,
+                limit: PAGE_LIMIT,
+                total,
+                totalPages,
+              }}
+              onPageChange={setPage}
+            />
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }

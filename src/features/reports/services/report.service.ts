@@ -530,8 +530,9 @@ export async function getProfitReport(
 // ─── Asset Report ─────────────────────────────────────────────────────────────
 // Snapshot asset saat ini: jumlah asset = stock (stok fisik sebelum penjualan DRAFT dikonfirmasi)
 
-export async function getAssetReport(): Promise<AssetReport> {
+export async function getAssetReport(onlyActive = true): Promise<AssetReport> {
   const products = await prisma.product.findMany({
+    where: onlyActive ? { isActive: true } : undefined,
     include: {
       category: { select: { name: true } },
     },
