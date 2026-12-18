@@ -24,7 +24,6 @@ import { Button } from "@/components/ui/button"
 import { FileDown } from "lucide-react"
 import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
 import { formatDateWIB } from "@/lib/timezone"
-import { DebtReportPdf } from "../pdf/DebtReportPdf"
 import { useSettingsStore } from "@/stores/settings.store"
 import type { DebtReport as DebtReportType } from "../types/report.types"
 
@@ -67,13 +66,17 @@ export function DebtReport() {
     const freshStore = useSettingsStore.getState().store
 
     let debts: DebtRow[] = []
-    try {
-      const res = await fetch("/api/debts?limit=500&page=1")
-      const json = await res.json()
-      debts = Array.isArray(json.data) ? json.data : []
-    } catch {}
+    const [{ DebtReportPdf }, logoBase64] = await Promise.all([
+      import("../pdf/DebtReportPdf"),
+      freshStore.logoUrl ? fetchImageAsBase64(freshStore.logoUrl) : Promise.resolve(null),
+      fetch("/api/debts?limit=500&page=1")
+        .then((r) => r.json())
+        .then((json) => {
+          debts = Array.isArray(json.data) ? json.data : []
+        })
+        .catch(() => {}),
+    ])
 
-    const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
     await exportPdf(
       <DebtReportPdf
         debts={debts}

@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button"
 import { FileDown } from "lucide-react"
 import { formatWIB, formatDateCompactWIB, toCalendarDateParam } from "@/lib/timezone"
 import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
-import { SalesReportPdf } from "../pdf/SalesReportPdf"
 import { useSettingsStore } from "@/stores/settings.store"
 import type { SalesReport as SalesReportType, SalesDataPoint } from "../types/report.types"
 
@@ -75,7 +74,10 @@ export function SalesReport() {
       ? toCalendarDateParam(currentFilters.dateTo).replace(/-/g, "")
       : formatDateCompactWIB(dateTo)
     const filename = `laporan-penjualan-${fromSlug}-${toSlug}.pdf`
-    const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
+    const [{ SalesReportPdf }, logoBase64] = await Promise.all([
+      import("../pdf/SalesReportPdf"),
+      freshStore.logoUrl ? fetchImageAsBase64(freshStore.logoUrl) : Promise.resolve(null),
+    ])
     await exportPdf(
       <SalesReportPdf
         data={data}

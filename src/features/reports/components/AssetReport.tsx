@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { FileDown } from "lucide-react"
-import { format } from "date-fns"
+import { formatDateCompactWIB } from "@/lib/timezone"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
@@ -15,7 +15,6 @@ import { StatusBadge } from "@/components/shared/StatusBadge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
 import { useSettingsStore } from "@/stores/settings.store"
-import { AssetReportPdf } from "../pdf/AssetReportPdf"
 import type { AssetReport as AssetReportType, AssetReportItem } from "../types/report.types"
 
 const PAGE_LIMIT = 20
@@ -45,8 +44,11 @@ export function AssetReport() {
     await reload()
     const freshStore = useSettingsStore.getState().store
     const suffix = onlyActive ? "aktif" : "semua"
-    const filename = `laporan-assets-${suffix}-${format(new Date(), "yyyyMMdd")}.pdf`
-    const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
+    const filename = `laporan-assets-${suffix}-${formatDateCompactWIB()}.pdf`
+    const [{ AssetReportPdf }, logoBase64] = await Promise.all([
+      import("../pdf/AssetReportPdf"),
+      freshStore.logoUrl ? fetchImageAsBase64(freshStore.logoUrl) : Promise.resolve(null),
+    ])
 
     await exportPdf(
       <AssetReportPdf

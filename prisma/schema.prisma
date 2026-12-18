@@ -164,6 +164,8 @@ model Purchase {
   stockMovements StockMovement[]
   vendorDebt     VendorDebt?
 
+  @@index([purchaseDate])
+  @@index([vendorId, createdAt])
   @@map("purchases")
 }
 
@@ -204,6 +206,8 @@ model StockMovement {
   transactionId String?
   transaction   Transaction? @relation(fields: [transactionId], references: [id])
 
+  @@index([productId, createdAt])
+  @@index([type, createdAt])
   @@map("stock_movements")
 }
 
@@ -272,6 +276,8 @@ model Transaction {
   stockMovements   StockMovement[]
   customerPayments CustomerPayment[]
 
+  @@index([confirmationStatus, transactionDate])
+  @@index([customerId, createdAt])
   @@map("transactions")
 }
 
@@ -330,6 +336,8 @@ model Debt {
 
   payments DebtPayment[]
 
+  @@index([status, debtDate])
+  @@index([customerId, status])
   @@map("debts")
 }
 
@@ -384,6 +392,8 @@ model CustomerPayment {
 
   createdAt           DateTime      @default(now())
 
+  @@index([source, paymentDate])
+  @@index([customerId, paymentDate])
   @@map("customer_payments")
 }
 
@@ -469,6 +479,8 @@ model VendorDebt {
 
   payments VendorDebtPayment[]
 
+  @@index([status, debtDate])
+  @@index([vendorId, status])
   @@map("vendor_debts")
 }
 
@@ -500,6 +512,8 @@ model VendorPayment {
 
   allocations VendorDebtPayment[]
 
+  @@index([source, paymentDate])
+  @@index([vendorId, paymentDate])
   @@map("vendor_payments")
 }
 

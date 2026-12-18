@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button"
 import { FileDown } from "lucide-react"
 import { formatWIB, formatDateCompactWIB, toCalendarDateParam } from "@/lib/timezone"
 import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
-import { ProfitReportPdf } from "../pdf/ProfitReportPdf"
 import { useSettingsStore } from "@/stores/settings.store"
 import type { ProfitReport as ProfitReportType, ProfitDataPoint } from "../types/report.types"
 
@@ -70,7 +69,10 @@ export function ProfitReport() {
       ? toCalendarDateParam(currentFilters.dateTo).replace(/-/g, "")
       : formatDateCompactWIB(dateTo)
     const filename = `laporan-profit-${fromSlug}-${toSlug}.pdf`
-    const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
+    const [{ ProfitReportPdf }, logoBase64] = await Promise.all([
+      import("../pdf/ProfitReportPdf"),
+      freshStore.logoUrl ? fetchImageAsBase64(freshStore.logoUrl) : Promise.resolve(null),
+    ])
     await exportPdf(
       <ProfitReportPdf
         data={data}

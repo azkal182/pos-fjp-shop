@@ -36,6 +36,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     chartData,
     topProductsRaw,
     debtReport,
+    todayDebtPayments,
   ] = await Promise.all([
     // Hari ini — Accrual (semua transaksi CONFIRMED)
     prisma.transaction.aggregate({
@@ -75,11 +76,13 @@ export async function getDashboardData(): Promise<DashboardData> {
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
-    // Produk stok rendah
-    prisma.product.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, stock: true, minStock: true },
-    }).then((products) => products.filter((p) => p.stock <= p.minStock)),
+    // Produk stok rendah (difilter langsung di PostgreSQL)
+    prisma.$queryRaw<{ id: string; name: string; stock: number; minStock: number }[]>`
+      SELECT id, name, stock, "minStock"
+      FROM products
+      WHERE "isActive" = true AND stock <= "minStock"
+      ORDER BY name ASC
+    `,
     // Grafik 30 hari — Accrual
     prisma.transaction.findMany({
       where: { confirmationStatus: "CONFIRMED", transactionDate: { gte: thirtyDaysAgo, lte: todayEnd } },
@@ -101,6 +104,14 @@ export async function getDashboardData(): Promise<DashboardData> {
     }),
     // Debt report untuk aging breakdown
     getDebtReport(),
+    // Pembayaran hutang langsung hari ini (Cash Basis)
+    prisma.customerPayment.aggregate({
+      where: {
+        paymentDate: { gte: todayStart, lte: todayEnd },
+        source: "DIRECT",
+      },
+      _sum: { amount: true },
+    }),
   ])
 
   // Hitung % perubahan bulan ini vs bulan lalu
@@ -113,13 +124,6 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   // Kas masuk hari ini = paidAmount dari transaksi + pembayaran hutang langsung
   const todayCashFromTrx = Number(todayAgg._sum.paidAmount ?? 0)
-  const todayDebtPayments = await prisma.customerPayment.aggregate({
-    where: {
-      paymentDate: { gte: todayStart, lte: todayEnd },
-      source: "DIRECT",
-    },
-    _sum: { amount: true },
-  })
   const todayCashCollected = todayCashFromTrx + Number(todayDebtPayments._sum.amount ?? 0)
   const todayNewDebt = Number(todayAgg._sum.debtAmount ?? 0)
 
@@ -135,12 +139,14 @@ export async function getDashboardData(): Promise<DashboardData> {
   }
   const salesChart = Array.from(chartMap.entries()).map(([date, v]) => ({ date, ...v }))
 
-  // Top products: fetch nama produk
+  // Top products: fetch nama produk hanya jika ada data
   const productIds = topProductsRaw.map((p) => p.productId)
-  const products = await prisma.product.findMany({
-    where: { id: { in: productIds } },
-    select: { id: true, name: true },
-  })
+  const products = productIds.length
+    ? await prisma.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true, name: true },
+      })
+    : []
   const productMap = new Map(products.map((p) => [p.id, p.name]))
 
   const topProducts = topProductsRaw.map((p) => ({

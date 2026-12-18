@@ -56,15 +56,9 @@ export function CustomerSelect() {
     return () => clearTimeout(timer)
   }, [search, open])
 
-  async function handleSelect(customer: Customer) {
-    let hasDebt = false
-    let outstanding = 0
-    try {
-      const res = await fetch(`/api/customers/${customer.id}/debts`)
-      const json = await res.json()
-      outstanding = json.data?.totalOutstanding ?? 0
-      hasDebt = outstanding > 0
-    } catch {}
+  function handleSelect(customer: Customer) {
+    const outstanding = Number(customer.totalOutstanding ?? 0)
+    const hasDebt = outstanding > 0
     setCustomer(customer.id, customer.name, hasDebt, outstanding)
     setSearch("")
     setOpen(false)

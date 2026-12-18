@@ -1,12 +1,31 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { PageWrapper } from "@/components/layout/PageWrapper"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SalesReport } from "@/features/reports/components/SalesReport"
-import { ProductReport } from "@/features/reports/components/ProductReport"
-import { DebtReport } from "@/features/reports/components/DebtReport"
-import { ProfitReport } from "@/features/reports/components/ProfitReport"
-import { AssetReport } from "@/features/reports/components/AssetReport"
+
+function ReportTabFallback() {
+  return <Skeleton className="h-[360px] w-full rounded-xl" />
+}
+
+const ProductReport = dynamic(
+  () => import("@/features/reports/components/ProductReport").then((m) => m.ProductReport),
+  { loading: ReportTabFallback }
+)
+const DebtReport = dynamic(
+  () => import("@/features/reports/components/DebtReport").then((m) => m.DebtReport),
+  { loading: ReportTabFallback }
+)
+const ProfitReport = dynamic(
+  () => import("@/features/reports/components/ProfitReport").then((m) => m.ProfitReport),
+  { loading: ReportTabFallback }
+)
+const AssetReport = dynamic(
+  () => import("@/features/reports/components/AssetReport").then((m) => m.AssetReport),
+  { loading: ReportTabFallback }
+)
 
 export default function ReportsPage() {
   return (

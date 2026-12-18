@@ -30,10 +30,6 @@ export async function getAllCustomers(filter: CustomerFilter = {}) {
       where,
       include: {
         _count: { select: { debts: true } },
-        debts: {
-          where: { status: { in: ["UNPAID", "PARTIAL"] } },
-          select: { remainingAmount: true },
-        },
       },
       orderBy: { name: "asc" },
       skip: (page - 1) * limit,
@@ -42,13 +38,25 @@ export async function getAllCustomers(filter: CustomerFilter = {}) {
     prisma.customer.count({ where }),
   ])
 
-  // Hitung total outstanding per customer
+  const customerIds = customers.map((c) => c.id)
+  const outstandingRows = customerIds.length
+    ? await prisma.debt.groupBy({
+        by: ["customerId"],
+        where: {
+          customerId: { in: customerIds },
+          status: { in: ["UNPAID", "PARTIAL"] },
+        },
+        _sum: { remainingAmount: true },
+      })
+    : []
+
+  const outstandingMap = new Map(
+    outstandingRows.map((row) => [row.customerId, Number(row._sum.remainingAmount ?? 0)])
+  )
+
   const data = customers.map((c) => ({
     ...c,
-    totalOutstanding: c.debts.reduce(
-      (sum, d) => sum + Number(d.remainingAmount),
-      0
-    ),
+    totalOutstanding: outstandingMap.get(c.id) ?? 0,
   }))
 
   return { data, meta: calculatePagination(page, limit, total) }

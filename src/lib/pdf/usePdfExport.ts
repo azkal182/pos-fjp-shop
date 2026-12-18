@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { pdf } from "@react-pdf/renderer"
 import type { ReactElement } from "react"
 import type { DocumentProps } from "@react-pdf/renderer"
 
@@ -34,6 +33,7 @@ export function usePdfExport() {
   async function exportPdf(document: ReactElement, filename: string) {
     setIsGenerating(true)
     try {
+      const { pdf } = await import("@react-pdf/renderer")
       const blob = await pdf(document as ReactElement<DocumentProps>).toBlob()
       const url = URL.createObjectURL(blob)
       const a = window.document.createElement("a")

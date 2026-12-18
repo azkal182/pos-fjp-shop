@@ -23,22 +23,34 @@ export async function getAllProducts(filter: ProductListFilter = {}) {
     }),
   }
 
-  // lowStock filter: stock <= minStock — handled post-query for Prisma field comparison
+  if (lowStock) {
+    const candidates = await prisma.product.findMany({
+      where,
+      select: { id: true, stock: true, minStock: true },
+      orderBy: { name: "asc" },
+    })
+    const lowStockIds = candidates.filter((p) => p.stock <= p.minStock).map((p) => p.id)
+    const pageIds = lowStockIds.slice((page - 1) * limit, page * limit)
+    const data = pageIds.length
+      ? await prisma.product.findMany({
+          where: { id: { in: pageIds } },
+          include: { category: true },
+          orderBy: { name: "asc" },
+        })
+      : []
+    return { data, meta: calculatePagination(page, limit, lowStockIds.length) }
+  }
+
   const [allData, total] = await Promise.all([
     prisma.product.findMany({
       where,
       include: { category: true },
       orderBy: { name: "asc" },
-      ...(lowStock ? {} : { skip: (page - 1) * limit, take: limit }),
+      skip: (page - 1) * limit,
+      take: limit,
     }),
     prisma.product.count({ where }),
   ])
-
-  if (lowStock) {
-    const filtered = allData.filter((p) => p.stock <= p.minStock)
-    const paginatedFiltered = filtered.slice((page - 1) * limit, page * limit)
-    return { data: paginatedFiltered, meta: calculatePagination(page, limit, filtered.length) }
-  }
 
   return { data: allData, meta: calculatePagination(page, limit, total) }
 }
