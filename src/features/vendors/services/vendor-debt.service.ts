@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from "@/lib/exceptions"
 import { addEntry } from "@/features/ledger/services/ledger.service"
 import { createDeposit } from "@/features/deposits/services/deposit.service"
 import { log } from "@/lib/logger"
+import { differenceInCalendarDaysWIB } from "@/lib/timezone"
 
 export async function getVendorOutstandingDebts(vendorId: string) {
   return globalPrisma.vendorDebt.findMany({
@@ -39,7 +40,7 @@ export async function getVendorDebtSummary(vendorId: string) {
   const totalOutstanding = debts.reduce((s, d) => s + Number(d.remainingAmount), 0)
   const oldestDebt = debts[0]
   const oldestDays = oldestDebt
-    ? Math.floor((Date.now() - new Date(oldestDebt.debtDate).getTime()) / 86400000)
+    ? Math.max(0, differenceInCalendarDaysWIB(new Date(), oldestDebt.debtDate))
     : null
 
   return {

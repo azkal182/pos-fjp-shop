@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma"
 import { NotFoundError, ValidationError } from "@/lib/exceptions"
 import { log } from "@/lib/logger"
 import { generateSequentialCode } from "@/lib/code-generator"
+import { parseDateWIB, startOfDayWIB, endOfDayWIB } from "@/lib/timezone"
 import { calculatePagination } from "@/lib/api-response"
 import { createMovement } from "@/features/stock-movements/services/stock-movement.service"
 import { updateAfterPurchase } from "@/features/products/services/product-vendor-price.service"
@@ -9,20 +10,9 @@ import { addEntry } from "@/features/ledger/services/ledger.service"
 import { useDepositFifo } from "@/features/deposits/services/deposit.service"
 import type { CreatePurchaseInput, PriceChange } from "../schemas/purchase.schema"
 
-function parseLocalDateOnly(dateStr: string) {
-  const [y, m, d] = dateStr.split("-").map((v) => Number(v))
-  return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0)
-}
-
 function parseDateFilter(dateStr: string, mode: "start" | "end") {
-  // YYYY-MM-DD => local boundary, hindari shift UTC
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    const [y, m, d] = dateStr.split("-").map((v) => Number(v))
-    return mode === "start"
-      ? new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0)
-      : new Date(y, (m || 1) - 1, d || 1, 23, 59, 59, 999)
-  }
-  return new Date(dateStr)
+  const parsed = parseDateWIB(dateStr)
+  return mode === "start" ? startOfDayWIB(parsed) : endOfDayWIB(parsed)
 }
 
 export interface PurchaseFilter {
@@ -119,7 +109,7 @@ export async function createPurchase(data: CreatePurchaseInput, userId: string) 
   }
 
   const code = await generateSequentialCode("PO")
-  const businessDate = parseLocalDateOnly(data.purchaseDate)
+  const businessDate = startOfDayWIB(parseDateWIB(data.purchaseDate))
   const eventBaseTime = new Date()
   const totalAmount = data.items.reduce(
     (sum, item) => sum + item.quantity * item.buyPrice,

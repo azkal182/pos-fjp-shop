@@ -3,19 +3,43 @@
 import { useEffect, useState, useRef } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { formatDateWIB } from "@/lib/timezone"
 import {
-  Plus, Loader2, PackagePlus, Truck, CalendarDays, FileText,
+  Plus, PackagePlus, Truck, CalendarDays, FileText,
   Wallet, Banknote, AlertCircle, CheckCircle2, ShoppingBag, Trash2, Package, Tag,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Spinner } from "@/components/ui/spinner"
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@/components/ui/popover"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
+import { EmptyState } from "@/components/shared/EmptyState"
+import { cn } from "@/lib/utils"
 import { PriceChangeAlert } from "./PriceChangeAlert"
 import { PurchaseConfirmDialog } from "./PurchaseConfirmDialog"
 import { createPurchaseSchema, type CreatePurchaseInput, type PriceChange } from "../schemas/purchase.schema"
@@ -42,11 +66,7 @@ interface PurchaseFormProps {
 }
 
 function getLocalDateInputValue() {
-  const now = new Date()
-  const yyyy = now.getFullYear()
-  const mm = String(now.getMonth() + 1).padStart(2, "0")
-  const dd = String(now.getDate()).padStart(2, "0")
-  return `${yyyy}-${mm}-${dd}`
+  return formatDateWIB(new Date())
 }
 
 
@@ -64,15 +84,14 @@ function ProductSearch({ vendorId, value, onChange, inputRef }: ProductSearchPro
   const [search, setSearch] = useState(value?.name ?? "")
   const [products, setProducts] = useState<Product[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
+  const [isSearching, setIsSearching] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({})
 
   useEffect(() => { setSearch(value?.name ?? "") }, [value])
 
   useEffect(() => {
-    if (!search.trim()) { setProducts([]); setActiveIndex(-1); return }
+    if (!search.trim()) { setProducts([]); setIsSearching(false); setActiveIndex(-1); return }
+    setIsSearching(true)
     const t = setTimeout(async () => {
       try {
         const p = new URLSearchParams({ search, isActive: "true", limit: "8" })
@@ -82,30 +101,10 @@ function ProductSearch({ vendorId, value, onChange, inputRef }: ProductSearchPro
         setProducts(json.data ?? [])
         setActiveIndex(-1)
       } catch { setProducts([]) }
+      finally { setIsSearching(false) }
     }, 250)
     return () => clearTimeout(t)
   }, [search, vendorId])
-
-  // Hitung posisi dropdown berdasarkan posisi input — pakai fixed positioning
-  // agar tidak terpotong oleh overflow:hidden di ancestor manapun
-  useEffect(() => {
-    if (!showDropdown || !containerRef.current) return
-    const rect = containerRef.current.getBoundingClientRect()
-    setDropdownStyle({
-      position: "fixed",
-      top: rect.bottom + 4,
-      left: rect.left,
-      width: rect.width,
-      zIndex: 9999,
-    })
-  }, [showDropdown, search])
-
-  useEffect(() => {
-    if (activeIndex >= 0 && listRef.current) {
-      const el = listRef.current.children[activeIndex] as HTMLElement
-      el?.scrollIntoView({ block: "nearest" })
-    }
-  }, [activeIndex])
 
   function select(p: Product) {
     setSearch(p.name)
@@ -118,50 +117,65 @@ function ProductSearch({ vendorId, value, onChange, inputRef }: ProductSearchPro
     if (!showDropdown || products.length === 0) return
     if (e.key === "ArrowDown") { e.preventDefault(); setActiveIndex((i) => Math.min(i + 1, products.length - 1)) }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIndex((i) => Math.max(i - 1, 0)) }
-    else if (e.key === "Enter") { e.preventDefault(); if (activeIndex >= 0) select(products[activeIndex]) }
+    else if (e.key === "Enter") { e.preventDefault(); if (activeIndex >= 0 && products[activeIndex]) select(products[activeIndex]) }
     else if (e.key === "Escape") { setShowDropdown(false); setActiveIndex(-1) }
   }
 
   return (
-    <div ref={containerRef} className="relative">
-      <Input
-        ref={inputRef}
-        value={search}
-        autoComplete="off"
-        placeholder={vendorId ? "Cari produk..." : "Pilih vendor dulu..."}
-        className="h-9 text-sm"
-        disabled={!vendorId}
-        onChange={(e) => { setSearch(e.target.value); setShowDropdown(true); if (!e.target.value) onChange(null) }}
-        onFocus={() => search && setShowDropdown(true)}
-        onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-        onKeyDown={handleKeyDown}
-      />
-      {showDropdown && products.length > 0 && (
-        <div
-          ref={listRef}
-          style={dropdownStyle}
-          className="bg-background border rounded-lg shadow-xl max-h-52 overflow-y-auto"
-        >
-          {products.map((p, i) => (
-            <button
-              key={p.id} type="button"
-              className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${
-                i === activeIndex ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-              }`}
-              onMouseDown={(e) => { e.preventDefault(); select(p) }}
-              onMouseEnter={() => setActiveIndex(i)}
-            >
-              <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <span className="font-medium truncate block">{p.name}</span>
-                <span className="text-xs text-muted-foreground font-mono">{p.code} · {p.unit}</span>
-              </div>
-              <CurrencyDisplay amount={p.buyPrice} className="text-xs shrink-0 text-muted-foreground" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Popover open={showDropdown && !!search.trim() && !!vendorId} onOpenChange={setShowDropdown}>
+      <PopoverAnchor asChild>
+        <InputGroup className="h-9 bg-background">
+          <InputGroupInput
+            ref={inputRef}
+            value={search}
+            autoComplete="off"
+            placeholder={vendorId ? "Cari produk..." : "Pilih vendor dulu..."}
+            disabled={!vendorId}
+            onChange={(e) => { setSearch(e.target.value); setShowDropdown(true); if (!e.target.value) onChange(null) }}
+            onFocus={() => search.trim() && setShowDropdown(true)}
+            onKeyDown={handleKeyDown}
+          />
+          {isSearching && (
+            <InputGroupAddon align="inline-end">
+              <Spinner className="size-3.5" />
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+      </PopoverAnchor>
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) p-0"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onMouseDown={(e) => e.preventDefault()}
+      >
+        <Command shouldFilter={false}>
+          <CommandList>
+            <CommandEmpty>Produk tidak ditemukan.</CommandEmpty>
+            <CommandGroup>
+              {products.map((p, i) => (
+                <CommandItem
+                  key={p.id}
+                  value={p.id}
+                  onSelect={() => select(p)}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  className={cn(
+                    "flex items-center gap-2 py-2",
+                    i === activeIndex && "bg-muted text-foreground"
+                  )}
+                >
+                  <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <span className="font-medium truncate block">{p.name}</span>
+                    <span className="text-xs text-muted-foreground font-mono">{p.code} · {p.unit}</span>
+                  </div>
+                  <CurrencyDisplay amount={p.buyPrice} className="text-xs shrink-0 text-muted-foreground" />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -269,19 +283,21 @@ function AddItemBar({ vendorId, onAdd }: AddItemBarProps) {
           <Label className="text-xs text-muted-foreground">
             Harga Beli{isFetchingPrice && <span className="ml-1 opacity-50 text-[10px]">loading...</span>}
           </Label>
-          <div className="relative">
-            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">Rp</span>
-            <Input
+          <InputGroup className={cn("h-9", isPriceFromCatalog && "border-green-400 dark:border-green-600")}>
+            <InputGroupAddon align="inline-start">
+              <InputGroupText className="text-xs">Rp</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
               ref={priceRef}
-              type="number" min={0}
+              type="number"
+              min={0}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               onFocus={(e) => e.target.select()}
               onKeyDown={handleKeyDown}
-              className={`h-9 text-sm pl-7 ${isPriceFromCatalog ? "border-green-400 dark:border-green-600" : ""}`}
               placeholder="0"
             />
-          </div>
+          </InputGroup>
         </div>
 
         {/* Tombol Tambah */}
@@ -329,11 +345,12 @@ interface CartTableProps {
 function CartTable({ cart, onUpdate, onRemove }: CartTableProps) {
   if (cart.length === 0) {
     return (
-      <div className="px-4 py-14 text-center">
-        <ShoppingBag className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="text-sm text-muted-foreground">Belum ada item</p>
-        <p className="text-xs text-muted-foreground/70 mt-1">Cari produk di atas lalu klik Tambah</p>
-      </div>
+      <EmptyState
+        icon={<ShoppingBag />}
+        title="Belum ada item"
+        description="Cari produk di atas lalu klik Tambah"
+        className="py-12"
+      />
     )
   }
 
@@ -380,16 +397,18 @@ function CartTable({ cart, onUpdate, onRemove }: CartTableProps) {
                     className="h-8 text-sm text-center px-1 w-full sm:w-auto"
                   />
                 </div>
-                <div className="relative flex-[2] sm:contents">
-                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">Rp</span>
-                  <Input
-                    type="number" min={0}
+                <InputGroup className="h-8 flex-[2] sm:w-auto">
+                  <InputGroupAddon align="inline-start">
+                    <InputGroupText className="text-xs">Rp</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    type="number"
+                    min={0}
                     value={item.buyPrice}
                     onChange={(e) => onUpdate(item.uid, "buyPrice", parseFloat(e.target.value) || 0)}
                     onFocus={(e) => e.target.select()}
-                    className="h-8 text-sm pl-6 w-full sm:w-auto"
                   />
-                </div>
+                </InputGroup>
                 <div className="text-right shrink-0 sm:contents">
                   <CurrencyDisplay amount={subtotal} className="text-sm font-semibold" />
                 </div>
@@ -600,8 +619,7 @@ export function PurchaseForm({ onSuccess, defaultVendorId }: PurchaseFormProps) 
             </div>
 
             {/* Tabel item */}
-            {/* overflow-hidden aman karena dropdown pakai position:fixed */}
-            <div className="rounded-xl border bg-card overflow-hidden">
+            <Card className="gap-0 py-0">
               <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30 rounded-t-xl">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="h-4 w-4 text-muted-foreground" />
@@ -628,7 +646,7 @@ export function PurchaseForm({ onSuccess, defaultVendorId }: PurchaseFormProps) 
                   </div>
                 </div>
               )}
-            </div>
+            </Card>
           </div>
 
           {/* ── Kanan: Payment panel ── */}
@@ -701,7 +719,7 @@ function PaymentPanel({ control, watch, setValue, cartTotal, vendorDeposit, isSu
   const isDebt = debt > 0
 
   return (
-    <div className="rounded-xl border bg-card overflow-hidden">
+    <Card className="gap-0 py-0">
       <div className="px-4 py-3 border-b bg-muted/30 flex items-center gap-2">
         <Banknote className="h-4 w-4 text-muted-foreground" />
         <span className="text-sm font-semibold">Pembayaran</span>
@@ -728,19 +746,21 @@ function PaymentPanel({ control, watch, setValue, cartTotal, vendorDeposit, isSu
 
         <div className="space-y-1.5">
           <Label className="text-xs">Metode Bayar</Label>
-          <div className="grid grid-cols-2 gap-1.5">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={paymentMethod}
+            onValueChange={(v) => {
+              if (v) setValue("paymentMethod", v as "CASH" | "TRANSFER")
+            }}
+            className="grid w-full grid-cols-2"
+          >
             {(["CASH", "TRANSFER"] as const).map((m) => (
-              <button
-                key={m} type="button"
-                onClick={() => setValue("paymentMethod", m)}
-                className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
-                  paymentMethod === m ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                }`}
-              >
+              <ToggleGroupItem key={m} value={m} className="w-full text-xs">
                 {m === "CASH" ? "Tunai" : "Transfer"}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
 
         <div className="space-y-1.5">
@@ -748,42 +768,48 @@ function PaymentPanel({ control, watch, setValue, cartTotal, vendorDeposit, isSu
             <Label className="text-xs">Nominal Bayar Tunai/Transfer</Label>
             <span className="text-xs text-muted-foreground">Kosong = tanpa tunai</span>
           </div>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-            <Input
-              type="number" min={0} placeholder="0"
-              className="pl-9 h-11 text-lg font-semibold"
+          <InputGroup className="h-11">
+            <InputGroupAddon align="inline-start">
+              <InputGroupText>Rp</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              type="number"
+              min={0}
+              placeholder="0"
+              className="text-lg font-semibold"
               value={paidAmount ?? ""}
               onChange={(e) => {
                 const raw = e.target.value
                 setValue("paidAmount", raw === "" ? undefined : parseFloat(raw) || 0)
               }}
             />
-          </div>
+          </InputGroup>
           {cartTotal > 0 && (
-            <div className="flex gap-1.5">
-              <button
+            <div className="grid grid-cols-2 gap-1.5">
+              <Button
                 type="button"
+                size="xs"
+                variant="outline"
                 onClick={() => setValue("paidAmount", undefined)}
-                className={`flex-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
-                  paidAmount === undefined
-                    ? "border-orange-400 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400"
-                    : "border-border hover:bg-muted text-muted-foreground"
-                }`}
+                className={cn(
+                  paidAmount === undefined &&
+                    "border-orange-400 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-950/30 dark:text-orange-400"
+                )}
               >
                 Tanpa Tunai
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="xs"
+                variant="outline"
                 onClick={() => setValue("paidAmount", cartTotal)}
-                className={`flex-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
-                  paidAmount === cartTotal
-                    ? "border-green-400 bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-400"
-                    : "border-border hover:bg-muted text-muted-foreground"
-                }`}
+                className={cn(
+                  paidAmount === cartTotal &&
+                    "border-green-400 bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-950/30 dark:text-green-400"
+                )}
               >
                 Lunas
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -847,11 +873,11 @@ function PaymentPanel({ control, watch, setValue, cartTotal, vendorDeposit, isSu
           className="w-full h-11 gap-2 text-base font-semibold"
         >
           {isSubmitting
-            ? <><Loader2 className="h-4 w-4 animate-spin" /> Menyimpan...</>
+            ? <><Spinner /> Menyimpan...</>
             : <><PackagePlus className="h-4 w-4" /> Simpan Pembelian</>
           }
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }

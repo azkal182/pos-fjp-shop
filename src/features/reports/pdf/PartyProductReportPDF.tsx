@@ -1,9 +1,8 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
 import { COLORS, PDF_PAGE_SIZE_F4, formatRp, shared } from "@/lib/pdf/styles"
 import { PdfFooter } from "@/lib/pdf/PdfFooter"
 import { PdfHeader } from "@/lib/pdf/PdfHeader"
+import { formatWIB } from "@/lib/timezone"
 import type { PartyProductMatrixReport, PartyProductMatrixRow } from "../types/report.types"
 
 interface PartyProductReportPdfProps {
@@ -23,11 +22,7 @@ function dateLabel(date: string): string {
 }
 
 function formatPeriod(dateFrom: string, dateTo: string): string {
-  try {
-    return `${format(new Date(dateFrom), "dd MMM yyyy", { locale: idLocale })} – ${format(new Date(dateTo), "dd MMM yyyy", { locale: idLocale })}`
-  } catch {
-    return `${dateFrom} – ${dateTo}`
-  }
+  return `${formatWIB(dateFrom, "dd MMM yyyy")} – ${formatWIB(dateTo, "dd MMM yyyy")}`
 }
 
 function chunkRows<T>(rows: T[], firstPageSize: number, nextPageSize: number): T[][] {

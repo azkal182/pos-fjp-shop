@@ -4,8 +4,10 @@ import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, Download, Pencil, User, Phone, MapPin } from "lucide-react"
 import Link from "next/link"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
@@ -180,7 +182,7 @@ export default function CustomerDetailPage() {
       render: (row) => (
         <CurrencyDisplay
           amount={Number(row.remainingAmount)}
-          className="text-sm font-semibold text-red-600"
+          className="text-sm font-semibold text-red-600 dark:text-red-400"
         />
       ),
     },
@@ -235,13 +237,7 @@ export default function CustomerDetailPage() {
                 </div>
                 <div>
                   <CardTitle className="text-base">{customer.name}</CardTitle>
-                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium mt-1 ${
-                    customer.isActive
-                      ? "bg-green-100 text-green-800 border-green-200"
-                      : "bg-gray-100 text-gray-600 border-gray-200"
-                  }`}>
-                    {customer.isActive ? "Aktif" : "Nonaktif"}
-                  </span>
+                  <StatusBadge status={customer.isActive ? "ACTIVE" : "INACTIVE"} className="mt-1" />
                 </div>
               </div>
             </CardHeader>
@@ -276,17 +272,17 @@ export default function CustomerDetailPage() {
               <TabsTrigger value="transactions" className="flex-1">
                 Riwayat Transaksi
                 {customer.transactions.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs">
+                  <Badge variant="secondary" className="ml-1.5">
                     {customer.transactions.length}
-                  </span>
+                  </Badge>
                 )}
               </TabsTrigger>
               <TabsTrigger value="debts" className="flex-1">
                 Hutang Aktif
                 {customer.debts.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-red-100 text-red-700 px-1.5 py-0.5 text-xs">
+                  <Badge variant="destructive" className="ml-1.5">
                     {customer.debts.length}
-                  </span>
+                  </Badge>
                 )}
               </TabsTrigger>
             </TabsList>
@@ -368,7 +364,7 @@ export default function CustomerDetailPage() {
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Jenis Laporan</label>
+              <Label className="text-xs text-muted-foreground">Jenis Laporan</Label>
               <Select value={exportType} onValueChange={(value) => setExportType(value as CustomerExportType)}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Pilih jenis laporan" />
@@ -380,7 +376,7 @@ export default function CustomerDetailPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Rentang Tanggal</label>
+              <Label className="text-xs text-muted-foreground">Rentang Tanggal</Label>
               <DateRangePicker
                 value={exportRange}
                 onChange={setExportRange}

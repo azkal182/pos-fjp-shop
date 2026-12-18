@@ -5,10 +5,29 @@ import { Search, Package, Plus } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@/components/ui/popover"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import { Spinner } from "@/components/ui/spinner"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { StockBadge } from "@/features/products/components/StockBadge"
 import { useCartStore } from "../stores/cart.store"
 import { useToast } from "@/hooks/useToast"
+import { cn } from "@/lib/utils"
 
 interface Product {
   id: string
@@ -30,7 +49,6 @@ export function ProductSearch() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [quantity, setQuantity] = useState("1")
   const inputRef = useRef<HTMLInputElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
   const qtyRef = useRef<HTMLInputElement>(null)
   const addItem = useCartStore((s) => s.addItem)
   const toast = useToast()
@@ -50,13 +68,6 @@ export function ProductSearch() {
     return () => clearTimeout(timer)
   }, [search])
 
-  useEffect(() => {
-    if (activeIndex >= 0 && listRef.current) {
-      const item = listRef.current.children[activeIndex] as HTMLElement
-      item?.scrollIntoView({ block: "nearest" })
-    }
-  }, [activeIndex])
-
   function handleSelect(product: Product) {
     const stock = Number(product.stock ?? 0)
     if (stock <= 0) {
@@ -67,6 +78,7 @@ export function ProductSearch() {
     setQuantity("1")
     setSearch("")
     setResults([])
+    setShowDropdown(false)
     setActiveIndex(-1)
     setTimeout(() => qtyRef.current?.focus(), 50)
   }
@@ -123,75 +135,86 @@ export function ProductSearch() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-3 items-start">
-      <div className="relative">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-      <Input
-        ref={inputRef}
-        value={search}
-        onChange={(e) => { setSearch(e.target.value); setShowDropdown(true) }}
-        onFocus={() => search && setShowDropdown(true)}
-        onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-        onKeyDown={handleKeyDown}
-        placeholder="Cari produk (nama atau kode SKU)..."
-        className="pl-9 h-10 text-sm bg-background"
-        autoFocus
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={showDropdown}
-      />
-      {search && (
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-          {isLoading ? "Mencari..." : results.length > 0 ? `${results.length} hasil` : ""}
-        </div>
-      )}
+      <Popover open={showDropdown && !!search.trim()} onOpenChange={setShowDropdown}>
+        <PopoverAnchor asChild>
+          <InputGroup className="h-10 bg-background">
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              ref={inputRef}
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setShowDropdown(true) }}
+              onFocus={() => search.trim() && setShowDropdown(true)}
+              onKeyDown={handleKeyDown}
+              placeholder="Cari produk (nama atau kode SKU)..."
+              autoFocus
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showDropdown && !!search.trim()}
+            />
+            {search && (
+              <InputGroupAddon align="inline-end" className="text-xs">
+                {isLoading ? <Spinner className="size-3.5" /> : results.length > 0 ? `${results.length} hasil` : null}
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+        </PopoverAnchor>
 
-      {showDropdown && search.trim() && (
-        <div
-          ref={listRef}
-          className="absolute left-0 right-0 lg:right-auto lg:w-[430px] mt-1 bg-background border rounded-lg shadow-xl overflow-hidden z-50"
-          style={{ top: "100%" }}
-          role="listbox"
+        <PopoverContent
+          align="start"
+          className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()}
         >
-          {isLoading && (
-            <div className="px-4 py-3 text-sm text-muted-foreground">Mencari produk...</div>
-          )}
-          {!isLoading && results.length === 0 && (
-            <div className="px-4 py-3 text-sm text-muted-foreground">
-              Produk tidak ditemukan untuk "<span className="font-medium">{search}</span>"
-            </div>
-          )}
-          {results.map((p, i) => {
-            const outOfStock = Number(p.stock ?? 0) <= 0
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="option"
-                aria-selected={i === activeIndex}
-                disabled={outOfStock}
-                className={`w-full text-left px-4 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 border-b last:border-0 transition-colors ${
-                  i === activeIndex ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-                }`}
-                onMouseDown={() => handleSelect(p)}
-                onMouseEnter={() => !outOfStock && setActiveIndex(i)}
-              >
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted shrink-0">
-                  <Package className="h-4 w-4 text-muted-foreground" />
+          <Command shouldFilter={false}>
+            <CommandList>
+              {isLoading ? (
+                <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+                  <Spinner className="size-4" />
+                  Mencari produk...
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{p.name}</p>
-                  <p className="text-xs text-muted-foreground font-mono">{p.code}</p>
-                </div>
-                <div className="text-right shrink-0 space-y-1">
-                  <CurrencyDisplay amount={Number(p.sellPrice)} className="text-sm font-semibold block" />
-                  <StockBadge stock={p.stock} minStock={p.minStock} />
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      )}
-      </div>
+              ) : (
+                <>
+                  <CommandEmpty>
+                    Produk tidak ditemukan untuk &ldquo;<span className="font-medium">{search}</span>&rdquo;
+                  </CommandEmpty>
+                  <CommandGroup>
+                    {results.map((p, i) => {
+                      const outOfStock = Number(p.stock ?? 0) <= 0
+                      return (
+                        <CommandItem
+                          key={p.id}
+                          value={p.id}
+                          disabled={outOfStock}
+                          onSelect={() => handleSelect(p)}
+                          onMouseEnter={() => !outOfStock && setActiveIndex(i)}
+                          className={cn(
+                            "flex items-center gap-3 py-2.5",
+                            i === activeIndex && "bg-muted text-foreground"
+                          )}
+                        >
+                          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted shrink-0">
+                            <Package className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{p.name}</p>
+                            <p className="text-xs text-muted-foreground font-mono">{p.code}</p>
+                          </div>
+                          <div className="text-right shrink-0 space-y-1">
+                            <CurrencyDisplay amount={Number(p.sellPrice)} className="text-sm font-semibold block" />
+                            <StockBadge stock={p.stock} minStock={p.minStock} />
+                          </div>
+                        </CommandItem>
+                      )
+                    })}
+                  </CommandGroup>
+                </>
+              )}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
 
       {selectedProduct && (
         <div className="rounded-lg border bg-muted/20 p-3 space-y-3">

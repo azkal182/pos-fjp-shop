@@ -1,19 +1,39 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts"
 import { ReportFilters } from "./ReportFilters"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { DataTable, type Column } from "@/components/shared/DataTable"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
-import { FileDown, Loader2 } from "lucide-react"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { FileDown } from "lucide-react"
+import { formatWIB, formatDateCompactWIB, toCalendarDateParam } from "@/lib/timezone"
 import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
 import { SalesReportPdf } from "../pdf/SalesReportPdf"
 import { useSettingsStore } from "@/stores/settings.store"
 import type { SalesReport as SalesReportType, SalesDataPoint } from "../types/report.types"
+
+const salesChartConfig = {
+  totalRevenue: {
+    label: "Nilai Penjualan",
+    color: "var(--chart-2)",
+  },
+  cashCollected: {
+    label: "Kas Masuk",
+    color: "#16a34a",
+  },
+} satisfies ChartConfig
 
 function formatRevenue(v: number) {
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}jt`
@@ -33,8 +53,8 @@ export function SalesReport() {
     setCurrentFilters(filters)
     try {
       const params = new URLSearchParams()
-      if (filters.dateFrom) params.set("dateFrom", filters.dateFrom.toISOString())
-      if (filters.dateTo) params.set("dateTo", filters.dateTo.toISOString())
+      if (filters.dateFrom) params.set("dateFrom", toCalendarDateParam(filters.dateFrom))
+      if (filters.dateTo) params.set("dateTo", toCalendarDateParam(filters.dateTo))
       if (filters.groupBy) params.set("groupBy", filters.groupBy)
       const res = await fetch(`/api/reports/sales?${params}`)
       const json = await res.json()
@@ -46,9 +66,15 @@ export function SalesReport() {
     if (!data) return
     await reload()
     const freshStore = useSettingsStore.getState().store
-    const dateFrom = currentFilters?.dateFrom ?? new Date(Date.now() - 30 * 86400000)
+    const dateFrom = currentFilters?.dateFrom ?? new Date(Date.now() - 29 * 86400000)
     const dateTo = currentFilters?.dateTo ?? new Date()
-    const filename = `laporan-penjualan-${format(dateFrom, "yyyyMMdd")}-${format(dateTo, "yyyyMMdd")}.pdf`
+    const fromSlug = currentFilters?.dateFrom
+      ? toCalendarDateParam(currentFilters.dateFrom).replace(/-/g, "")
+      : formatDateCompactWIB(dateFrom)
+    const toSlug = currentFilters?.dateTo
+      ? toCalendarDateParam(currentFilters.dateTo).replace(/-/g, "")
+      : formatDateCompactWIB(dateTo)
+    const filename = `laporan-penjualan-${fromSlug}-${toSlug}.pdf`
     const logoBase64 = freshStore.logoUrl ? await fetchImageAsBase64(freshStore.logoUrl) : null
     await exportPdf(
       <SalesReportPdf
@@ -67,10 +93,9 @@ export function SalesReport() {
   const columns: Column<SalesDataPoint>[] = [
     {
       header: "Tanggal",
-      render: (row) => {
-        try { return <span className="text-sm">{format(new Date(row.date), "dd MMM yyyy", { locale: idLocale })}</span> }
-        catch { return <span className="text-sm font-mono">{row.date}</span> }
-      },
+      render: (row) => (
+        <span className="text-sm">{formatWIB(row.date, "dd MMM yyyy")}</span>
+      ),
     },
     { header: "Transaksi", render: (row) => <span className="text-sm">{row.transactionCount}</span> },
     {
@@ -97,7 +122,7 @@ export function SalesReport() {
         </div>
         {data && (
           <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={isGenerating} className="gap-2 shrink-0 self-start">
-            {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+            {isGenerating ? <Spinner /> : <FileDown className="h-4 w-4" />}
             Export PDF
           </Button>
         )}
@@ -117,13 +142,15 @@ export function SalesReport() {
                 { label: "Total Transaksi", value: data.totalTransactions, isCount: true },
                 { label: "Rata-rata / Transaksi", value: data.totalTransactions > 0 ? data.totalRevenue / data.totalTransactions : 0 },
               ].map((item) => (
-                <div key={item.label} className="rounded-lg border bg-card p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{item.label}</p>
-                  {item.isCount
-                    ? <p className="text-xl font-bold">{item.value}</p>
-                    : <CurrencyDisplay amount={item.value} className="text-xl font-bold" />
-                  }
-                </div>
+                <Card key={item.label} className="py-4">
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{item.label}</p>
+                    {item.isCount
+                      ? <p className="text-xl font-bold">{item.value}</p>
+                      : <CurrencyDisplay amount={item.value} className="text-xl font-bold" />
+                    }
+                  </CardContent>
+                </Card>
               ))}
             </div>
           </div>
@@ -134,42 +161,79 @@ export function SalesReport() {
               Kas Masuk (Cash Basis)
             </p>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-              <div className="rounded-lg border border-green-200 dark:border-green-900/50 bg-card p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Kas Masuk</p>
-                <CurrencyDisplay amount={data.totalCashCollected} className="text-xl font-bold text-green-600" />
-                <p className="text-xs text-muted-foreground mt-0.5">Tunai + bayar hutang</p>
-              </div>
-              <div className="rounded-lg border border-orange-200 dark:border-orange-900/50 bg-card p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Piutang Baru</p>
-                <CurrencyDisplay amount={data.totalNewDebt} className="text-xl font-bold text-orange-600" />
-                <p className="text-xs text-muted-foreground mt-0.5">Belum dibayar</p>
-              </div>
-              <div className="rounded-lg border bg-card p-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Bayar Hutang Lama</p>
-                <CurrencyDisplay amount={data.totalDebtPaymentsReceived} className="text-xl font-bold" />
-                <p className="text-xs text-muted-foreground mt-0.5">Dari cicilan customer</p>
-              </div>
+              <Card className="py-4 border-green-200 dark:border-green-900/50">
+                <CardContent>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Kas Masuk</p>
+                  <CurrencyDisplay amount={data.totalCashCollected} className="text-xl font-bold text-green-600" />
+                  <p className="text-xs text-muted-foreground mt-0.5">Tunai + bayar hutang</p>
+                </CardContent>
+              </Card>
+              <Card className="py-4 border-orange-200 dark:border-orange-900/50">
+                <CardContent>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Piutang Baru</p>
+                  <CurrencyDisplay amount={data.totalNewDebt} className="text-xl font-bold text-orange-600" />
+                  <p className="text-xs text-muted-foreground mt-0.5">Belum dibayar</p>
+                </CardContent>
+              </Card>
+              <Card className="py-4">
+                <CardContent>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Bayar Hutang Lama</p>
+                  <CurrencyDisplay amount={data.totalDebtPaymentsReceived} className="text-xl font-bold" />
+                  <p className="text-xs text-muted-foreground mt-0.5">Dari cicilan customer</p>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
       )}
 
       {/* Chart — dual bar */}
-      {isLoading ? <Skeleton className="h-48 w-full" /> : data && data.data.length > 0 && (
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground mb-3">Nilai Penjualan vs Kas Masuk per periode</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={data.data} barGap={2}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="date" tickFormatter={(v) => { try { return format(new Date(v), "dd/MM") } catch { return v } }} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-              <YAxis tickFormatter={formatRevenue} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={40} />
-              <Tooltip formatter={(v: any, name: any) => [`Rp ${Number(v).toLocaleString("id-ID")}`, name === "totalRevenue" ? "Nilai Penjualan" : "Kas Masuk"]} />
-              <Legend formatter={(v) => v === "totalRevenue" ? "Nilai Penjualan" : "Kas Masuk"} iconSize={10} wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="totalRevenue" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="cashCollected" fill="#16a34a" radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+      {isLoading ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="py-4">
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-6 w-32" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card className="p-4">
+            <Skeleton className="h-[220px] w-full" />
+          </Card>
         </div>
+      ) : data && data.data.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">Nilai Penjualan vs Kas Masuk per periode</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={salesChartConfig} className="h-[220px] w-full aspect-auto">
+              <BarChart data={data.data} barGap={2}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={(v) => formatWIB(String(v), "dd/MM")}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis tickFormatter={formatRevenue} tickLine={false} axisLine={false} width={40} />
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      labelFormatter={(label) => formatWIB(String(label), "dd MMM yyyy")}
+                    />
+                  }
+                />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="totalRevenue" fill="var(--color-totalRevenue)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="cashCollected" fill="var(--color-cashCollected)" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
       )}
 
       {/* Table */}

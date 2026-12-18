@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { Skeleton } from "@/components/ui/skeleton"
 import Link from "next/link"
@@ -48,15 +49,11 @@ export function DebtSummaryCard({ totalOutstanding, debtByAging, isLoading }: De
                   <span className="font-medium" style={{ color: bucket.color }}>{bucket.categoryName}</span>
                   <CurrencyDisplay amount={bucket.total} className="text-xs" />
                 </div>
-                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${(bucket.total / maxTotal) * 100}%`,
-                      backgroundColor: bucket.color,
-                    }}
-                  />
-                </div>
+                <Progress
+                  value={(bucket.total / maxTotal) * 100}
+                  className="h-1.5 [&>[data-slot=progress-indicator]]:bg-current"
+                  style={{ color: bucket.color }}
+                />
               </div>
             ))}
           </div>

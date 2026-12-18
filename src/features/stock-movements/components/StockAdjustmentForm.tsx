@@ -3,11 +3,27 @@
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowDown, ArrowUp } from "lucide-react"
+import { AlertCircle, ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog,
   DialogContent,
@@ -16,7 +32,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog"
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner"
+import { cn } from "@/lib/utils"
 import { stockAdjustmentSchema, type StockAdjustmentInput } from "../schemas"
 
 interface Product {
@@ -36,6 +52,7 @@ interface StockAdjustmentFormProps {
 export function StockAdjustmentForm({ open, onOpenChange, onSuccess }: StockAdjustmentFormProps) {
   const [products, setProducts] = useState<Product[]>([])
   const [search, setSearch] = useState("")
+  const [isSearching, setIsSearching] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -54,24 +71,27 @@ export function StockAdjustmentForm({ open, onOpenChange, onSuccess }: StockAdju
   })
 
   const selectedType = watch("type")
+  const qtyValue = watch("quantity")
 
-  // Search produk dengan debounce
+  // Search produk dengan debounce saat popover terbuka
   useEffect(() => {
-    if (!search.trim()) { setProducts([]); return }
+    if (!showDropdown) return
+    setIsSearching(true)
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/products?search=${encodeURIComponent(search)}&isActive=true&limit=10`)
         const json = await res.json()
         setProducts(json.data ?? [])
       } catch { setProducts([]) }
-    }, 300)
+      finally { setIsSearching(false) }
+    }, 250)
     return () => clearTimeout(timer)
-  }, [search])
+  }, [search, showDropdown])
 
   function selectProduct(product: Product) {
     setSelectedProduct(product)
-    setValue("productId", product.id)
-    setSearch(`${product.name} (${product.code})`)
+    setValue("productId", product.id, { shouldValidate: true })
+    setSearch("")
     setShowDropdown(false)
   }
 
@@ -117,69 +137,106 @@ export function StockAdjustmentForm({ open, onOpenChange, onSuccess }: StockAdju
           {/* Tipe penyesuaian */}
           <div className="space-y-2">
             <Label>Tipe Penyesuaian</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setValue("type", "ADJUSTMENT_IN")}
-                className={`flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm font-medium transition-colors ${
-                  selectedType === "ADJUSTMENT_IN"
-                    ? "border-green-500 bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-400"
-                    : "border-border hover:bg-muted"
-                }`}
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={selectedType}
+              onValueChange={(v) => {
+                if (v) setValue("type", v as "ADJUSTMENT_IN" | "ADJUSTMENT_OUT")
+              }}
+              className="grid w-full grid-cols-2"
+            >
+              <ToggleGroupItem
+                value="ADJUSTMENT_IN"
+                className={cn(
+                  "w-full gap-2",
+                  selectedType === "ADJUSTMENT_IN" &&
+                    "border-green-500 bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-950/30 dark:text-green-400"
+                )}
               >
                 <ArrowUp className="h-4 w-4" />
                 Penambahan
-              </button>
-              <button
-                type="button"
-                onClick={() => setValue("type", "ADJUSTMENT_OUT")}
-                className={`flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm font-medium transition-colors ${
-                  selectedType === "ADJUSTMENT_OUT"
-                    ? "border-red-500 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400"
-                    : "border-border hover:bg-muted"
-                }`}
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="ADJUSTMENT_OUT"
+                className={cn(
+                  "w-full gap-2",
+                  selectedType === "ADJUSTMENT_OUT" &&
+                    "border-red-500 bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950/30 dark:text-red-400"
+                )}
               >
                 <ArrowDown className="h-4 w-4" />
                 Pengurangan
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
             <input type="hidden" {...register("type")} />
           </div>
 
           {/* Pilih produk */}
           <div className="space-y-2">
             <Label>Produk</Label>
-            <div className="relative">
-              <Input
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setShowDropdown(true) }}
-                onFocus={() => search && setShowDropdown(true)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-                placeholder="Cari nama atau kode produk..."
-                aria-invalid={!!errors.productId}
-              />
-              {showDropdown && products.length > 0 && (
-                <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                  {products.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted flex items-center justify-between gap-2"
-                      onMouseDown={() => selectProduct(p)}
-                    >
-                      <div>
-                        <span className="font-medium">{p.name}</span>
-                        <span className="text-xs text-muted-foreground ml-2 font-mono">{p.code}</span>
+            <Popover open={showDropdown} onOpenChange={setShowDropdown}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={showDropdown}
+                  aria-invalid={!!errors.productId}
+                  className={cn(
+                    "w-full justify-between font-normal",
+                    !selectedProduct && "text-muted-foreground"
+                  )}
+                >
+                  <span className="truncate">
+                    {selectedProduct
+                      ? `${selectedProduct.name} (${selectedProduct.code})`
+                      : "Cari nama atau kode produk..."}
+                  </span>
+                  <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    value={search}
+                    onValueChange={setSearch}
+                    placeholder="Ketik nama atau kode produk..."
+                  />
+                  <CommandList>
+                    {isSearching ? (
+                      <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
+                        <Spinner className="size-3.5" />
+                        Mencari produk...
                       </div>
-                      <span className="text-xs text-muted-foreground shrink-0">
-                        Stok: {p.stock} {p.unit}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <input type="hidden" {...register("productId")} />
-            </div>
+                    ) : (
+                      <>
+                        <CommandEmpty>Produk tidak ditemukan.</CommandEmpty>
+                        <CommandGroup>
+                          {products.map((p) => (
+                            <CommandItem
+                              key={p.id}
+                              value={p.id}
+                              onSelect={() => selectProduct(p)}
+                              className="flex items-center justify-between gap-2 py-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-medium truncate block">{p.name}</span>
+                                <span className="text-xs text-muted-foreground font-mono">{p.code}</span>
+                              </div>
+                              <span className="text-xs text-muted-foreground shrink-0">
+                                Stok: {p.stock} {p.unit}
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </>
+                    )}
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            <input type="hidden" {...register("productId")} />
             {errors.productId && (
               <p className="text-xs text-destructive">{errors.productId.message}</p>
             )}
@@ -210,15 +267,15 @@ export function StockAdjustmentForm({ open, onOpenChange, onSuccess }: StockAdju
               <p className="text-xs text-destructive">{errors.quantity.message}</p>
             )}
             {/* Preview stok setelah adjustment */}
-            {selectedProduct && watch("quantity") > 0 && (
+            {selectedProduct && qtyValue > 0 && (
               <p className="text-xs text-muted-foreground">
                 Stok setelah:{" "}
                 <span className={`font-medium ${
                   selectedType === "ADJUSTMENT_IN" ? "text-green-600" : "text-red-600"
                 }`}>
                   {selectedType === "ADJUSTMENT_IN"
-                    ? selectedProduct.stock + (watch("quantity") || 0)
-                    : selectedProduct.stock - (watch("quantity") || 0)}{" "}
+                    ? selectedProduct.stock + (qtyValue || 0)
+                    : selectedProduct.stock - (qtyValue || 0)}{" "}
                   {selectedProduct.unit}
                 </span>
               </p>
@@ -241,9 +298,10 @@ export function StockAdjustmentForm({ open, onOpenChange, onSuccess }: StockAdju
           </div>
 
           {apiError && (
-            <div className="rounded-md bg-destructive/10 border border-destructive/20 px-3 py-2">
-              <p className="text-sm text-destructive">{apiError}</p>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertDescription>{apiError}</AlertDescription>
+            </Alert>
           )}
 
           <DialogFooter>
@@ -253,9 +311,9 @@ export function StockAdjustmentForm({ open, onOpenChange, onSuccess }: StockAdju
             <Button
               type="submit"
               disabled={isSubmitting}
-              className={selectedType === "ADJUSTMENT_OUT" ? "bg-red-600 hover:bg-red-700" : ""}
+              variant={selectedType === "ADJUSTMENT_OUT" ? "destructive" : "default"}
             >
-              {isSubmitting && <LoadingSpinner size="sm" className="mr-2" />}
+              {isSubmitting && <Spinner className="mr-2" />}
               Simpan Penyesuaian
             </Button>
           </DialogFooter>

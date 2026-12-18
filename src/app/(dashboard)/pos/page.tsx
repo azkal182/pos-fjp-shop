@@ -1,11 +1,13 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { SlidersHorizontal, X, Trash2, ClipboardList, ArrowRight, ScanSearch, ShoppingCart, Banknote } from "lucide-react"
+import { Trash2, ClipboardList, ArrowRight, ScanSearch, ShoppingCart, Banknote } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Sheet,
   SheetContent,
@@ -28,6 +30,61 @@ import { CartSummary } from "@/features/pos/components/CartSummary"
 import { CustomerSelect } from "@/features/pos/components/CustomerSelect"
 import { useCartStore } from "@/features/pos/stores/cart.store"
 import { useToast } from "@/hooks/useToast"
+
+interface CashierPanelProps {
+  total: number
+  cartEmpty: boolean
+  isSubmitting: boolean
+  customerId: string | null
+  walkInSelected: boolean
+  onSaveDraft: () => void
+}
+
+function CashierPanel({
+  total,
+  cartEmpty,
+  isSubmitting,
+  customerId,
+  walkInSelected,
+  onSaveDraft,
+}: CashierPanelProps) {
+  return (
+    <>
+      <div className="flex-1 overflow-y-auto overflow-x-visible px-4 py-4 space-y-5">
+        <div>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Customer</p>
+          <CustomerSelect />
+        </div>
+        <Separator />
+        <div>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Ringkasan</p>
+          <CartSummary />
+        </div>
+      </div>
+      <div className="border-t bg-muted/20 p-4 space-y-3 sticky bottom-0">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium text-muted-foreground">Total Produk</span>
+          <CurrencyDisplay
+            amount={total}
+            className={`text-xl font-bold ${cartEmpty ? "text-muted-foreground" : "text-foreground"}`}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground text-center">Biaya packing &amp; pembayaran diisi saat konfirmasi</p>
+        {!customerId && !walkInSelected && (
+          <p className="text-xs text-amber-600 text-center">Pilih customer terlebih dahulu (termasuk Walk-in)</p>
+        )}
+        <Button
+          className="w-full h-11 text-sm font-semibold gap-2"
+          disabled={cartEmpty || isSubmitting || (!customerId && !walkInSelected)}
+          onClick={onSaveDraft}
+        >
+          {isSubmitting ? <Spinner /> : <ClipboardList className="h-4 w-4" />}
+          {isSubmitting ? "Menyimpan..." : "Simpan Order"}
+        </Button>
+      </div>
+    </>
+  )
+}
 
 export default function POSPage() {
   const router = useRouter()
@@ -78,6 +135,7 @@ export default function POSPage() {
       if (!res.ok) throw new Error(json.error ?? "Gagal menyimpan order")
 
       clearCart()
+      setIsPanelOpen(false)
       // Tampilkan dialog pilihan
       setSavedDraft({ id: json.data.id, code: json.data.code })
     } catch (err) {
@@ -87,55 +145,21 @@ export default function POSPage() {
     }
   }
 
-  // Panel kasir
-  const PanelContent = () => (
-    <>
-      <div className="flex-1 overflow-y-auto overflow-x-visible px-4 py-4 space-y-5">
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Customer</p>
-          <CustomerSelect />
-        </div>
-        <Separator />
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Ringkasan</p>
-          <CartSummary />
-        </div>
-      </div>
-      <div className="border-t bg-muted/20 p-4 space-y-3 sticky bottom-0">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-muted-foreground">Total Produk</span>
-          <CurrencyDisplay
-            amount={total}
-            className={`text-xl font-bold ${cartEmpty ? "text-muted-foreground" : "text-foreground"}`}
-          />
-        </div>
-        <p className="text-xs text-muted-foreground text-center">Biaya packing & pembayaran diisi saat konfirmasi</p>
-        {!customerId && !walkInSelected && (
-          <p className="text-xs text-amber-600 text-center">Pilih customer terlebih dahulu (termasuk customer Walk-in)</p>
-        )}
-        <Button
-          className="w-full h-11 text-sm font-semibold gap-2"
-          disabled={cartEmpty || isSubmitting || (!customerId && !walkInSelected)}
-          onClick={handleSaveDraft}
-        >
-          <ClipboardList className="h-4 w-4" />
-          {isSubmitting ? "Menyimpan..." : "Simpan Order"}
-        </Button>
-      </div>
-    </>
-  )
-
   return (
     <div className="min-h-[calc(100vh-57px)] bg-muted/20 p-3 sm:p-4">
       <div>
-        <div className="mb-4 rounded-xl border bg-card px-4 py-3">
-          <h1 className="text-lg font-semibold">POS Kasir</h1>
-          <p className="text-xs text-muted-foreground">Buat draft transaksi, lalu konfirmasi pembayaran di langkah berikutnya</p>
-        </div>
+        <Card className="mb-4 py-3">
+          <CardHeader className="px-4 py-0">
+            <CardTitle className="text-lg">POS Kasir</CardTitle>
+            <CardDescription className="text-xs">
+              Buat draft transaksi, lalu konfirmasi pembayaran di langkah berikutnya
+            </CardDescription>
+          </CardHeader>
+        </Card>
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-4 items-start">
           {/* ── Kolom kiri: Search + Cart ── */}
-          <div className="rounded-xl border bg-card overflow-visible">
-            <div className="px-4 py-3 border-b bg-muted/30 flex items-center gap-2">
+          <Card className="gap-0 py-0 overflow-visible">
+            <div className="px-4 py-3 border-b bg-muted/30 flex items-center gap-2 rounded-t-xl">
               <ScanSearch className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-semibold">Tambah Item</span>
             </div>
@@ -164,7 +188,7 @@ export default function POSPage() {
 
             <div className="max-h-[56vh] overflow-y-auto">
               {cartEmpty ? (
-                <div className="py-14">
+                <div className="py-10">
                   <EmptyState
                     title="Keranjang kosong"
                     description="Cari produk di atas untuk mulai transaksi"
@@ -187,7 +211,7 @@ export default function POSPage() {
               )}
             </div>
 
-            <div className="px-4 py-3 border-t bg-muted/20 flex items-center justify-between gap-2">
+            <div className="px-4 py-3 border-t bg-muted/20 flex items-center justify-between gap-2 rounded-b-xl">
               {!cartEmpty ? (
                 <p className="text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground">{totalProducts}</span> produk
@@ -222,11 +246,11 @@ export default function POSPage() {
                 )}
               </Button>
             </div>
-          </div>
+          </Card>
 
           {/* ── Desktop: Panel kasir ── */}
           <div className="hidden lg:block lg:sticky lg:top-4">
-            <div className="rounded-xl border bg-card overflow-hidden h-[calc(100vh-180px)] flex flex-col">
+            <Card className="gap-0 py-0 h-[calc(100vh-180px)] flex flex-col">
               <div className="px-4 py-3 border-b bg-muted/30 flex items-center justify-between">
                 <h2 className="font-semibold text-sm">Panel Kasir</h2>
                 <Button
@@ -239,37 +263,46 @@ export default function POSPage() {
                   Draft
                 </Button>
               </div>
-              <PanelContent />
-            </div>
+              <CashierPanel
+                total={total}
+                cartEmpty={cartEmpty}
+                isSubmitting={isSubmitting}
+                customerId={customerId}
+                walkInSelected={walkInSelected}
+                onSaveDraft={handleSaveDraft}
+              />
+            </Card>
           </div>
         </div>
       </div>
 
       {/* ── Mobile: Panel kasir (bottom sheet) ── */}
       <Sheet open={isPanelOpen} onOpenChange={setIsPanelOpen}>
-        <SheetContent side="bottom" className="h-[85vh] flex flex-col p-0 rounded-t-xl">
-          <SheetHeader className="px-4 py-3 border-b">
+        <SheetContent side="bottom" className="h-[85vh] flex flex-col gap-0 p-0 rounded-t-xl">
+          <SheetHeader className="px-4 py-3 pr-12 border-b">
             <div className="flex items-center justify-between">
               <SheetTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Panel Kasir
               </SheetTitle>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs gap-1 text-muted-foreground"
-                  onClick={() => { setIsPanelOpen(false); router.push("/transactions/pending") }}
-                >
-                  <ClipboardList className="h-3.5 w-3.5" />
-                  Draft
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsPanelOpen(false)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs gap-1 text-muted-foreground"
+                onClick={() => { setIsPanelOpen(false); router.push("/transactions/pending") }}
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
+                Draft
+              </Button>
             </div>
           </SheetHeader>
-          <PanelContent />
+          <CashierPanel
+            total={total}
+            cartEmpty={cartEmpty}
+            isSubmitting={isSubmitting}
+            customerId={customerId}
+            walkInSelected={walkInSelected}
+            onSaveDraft={handleSaveDraft}
+          />
         </SheetContent>
       </Sheet>
 

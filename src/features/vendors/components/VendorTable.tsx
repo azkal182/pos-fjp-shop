@@ -14,6 +14,7 @@ import {
 import { DataTable, type Column } from "@/components/shared/DataTable"
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { SearchInput } from "@/components/shared/SearchInput"
+import { StatusBadge } from "@/components/shared/StatusBadge"
 import { VendorForm } from "./VendorForm"
 import { useToast } from "@/hooks/useToast"
 import type { CreateVendorInput } from "../schemas"
@@ -115,15 +116,7 @@ export function VendorTable({
     },
     {
       header: "Status",
-      render: (row) => (
-        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-          row.isActive
-            ? "bg-green-100 text-green-800 border-green-200"
-            : "bg-gray-100 text-gray-600 border-gray-200"
-        }`}>
-          {row.isActive ? "Aktif" : "Nonaktif"}
-        </span>
-      ),
+      render: (row) => <StatusBadge status={row.isActive ? "ACTIVE" : "INACTIVE"} />,
     },
     {
       header: "Aksi",

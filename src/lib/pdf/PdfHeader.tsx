@@ -1,7 +1,6 @@
 import { View, Text, Image } from "@react-pdf/renderer"
-import { shared, COLORS } from "./styles"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { shared } from "./styles"
+import { formatWIB } from "@/lib/timezone"
 
 interface PdfHeaderProps {
   storeName: string
@@ -43,7 +42,7 @@ export function PdfHeader({
         {period ? <Text style={shared.docMeta}>Periode: {period}</Text> : null}
         {docNumber ? <Text style={shared.docMeta}>No: {docNumber}</Text> : null}
         <Text style={shared.docMeta}>
-          Dicetak: {format(printedAt ?? new Date(), "dd MMMM yyyy HH:mm", { locale: idLocale })}
+          Dicetak: {formatWIB(printedAt ?? new Date(), "dd MMMM yyyy HH:mm")} WIB
         </Text>
       </View>
     </View>

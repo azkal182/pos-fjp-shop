@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { Badge } from "@/components/ui/badge"
 import { classifyDebtClient, type AgingCategory } from "../utils/aging.utils"
 
 // Cache sederhana di module level agar tidak fetch berulang
@@ -34,15 +35,16 @@ export function DebtAgingBadge({ debtDate, categories: propCategories }: DebtAgi
 
   if (!result) {
     return (
-      <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400">
+      <Badge variant="outline" className="bg-muted text-muted-foreground border-border">
         Tidak Dikategorikan
-      </span>
+      </Badge>
     )
   }
 
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+    <Badge
+      variant="outline"
+      className="gap-1"
       style={{
         backgroundColor: `${result.color}20`,
         borderColor: `${result.color}60`,
@@ -51,6 +53,6 @@ export function DebtAgingBadge({ debtDate, categories: propCategories }: DebtAgi
     >
       {result.category.name}
       <span className="opacity-70">({result.daysDiff}h)</span>
-    </span>
+    </Badge>
   )
 }

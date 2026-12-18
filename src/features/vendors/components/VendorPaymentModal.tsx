@@ -1,21 +1,30 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
-import { Loader2, Banknote, CheckCircle2 } from "lucide-react"
+import { Banknote, CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Spinner } from "@/components/ui/spinner"
+import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { useToast } from "@/hooks/useToast"
 import { useDebounce } from "@/hooks/useDebounce"
+import { cn } from "@/lib/utils"
 
 interface FifoAllocation {
   debtId: string
@@ -119,7 +128,7 @@ export function VendorPaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Banknote className="h-5 w-5" />
@@ -133,7 +142,7 @@ export function VendorPaymentModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Info hutang */}
           <div className="rounded-lg bg-muted/50 border px-4 py-3 flex items-center justify-between">
             <div>
@@ -159,47 +168,47 @@ export function VendorPaymentModal({
           {/* Input nominal */}
           <div className="space-y-1.5">
             <Label>Nominal Pembayaran</Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">
-                Rp
-              </span>
-              <Input
+            <InputGroup className={cn("h-12", overpayAmount > 0 && "border-blue-400 dark:border-blue-600")}>
+              <InputGroupAddon align="inline-start">
+                <InputGroupText>Rp</InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
                 ref={inputRef}
                 type="number"
                 min={1}
                 placeholder="0"
                 value={rawAmount}
                 onChange={(e) => setRawAmount(e.target.value)}
-                className={`pl-9 text-xl font-bold h-12 ${overpayAmount > 0 ? "border-blue-400 dark:border-blue-600" : ""}`}
+                className="text-xl font-bold"
               />
-            </div>
+            </InputGroup>
             {overpayAmount > 0 && (
               <div className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/50 px-3 py-2 text-xs">
                 <span className="text-blue-700 dark:text-blue-400 font-medium">
                   Kelebihan <CurrencyDisplay amount={overpayAmount} className="text-xs font-semibold" /> otomatis jadi deposit vendor
                 </span>
               </div>
-            )}          </div>
+            )}
+          </div>
 
           {/* Metode bayar */}
           <div className="space-y-1.5">
             <Label>Metode Pembayaran</Label>
-            <div className="grid grid-cols-2 gap-2">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={paymentMethod}
+              onValueChange={(v) => {
+                if (v) setPaymentMethod(v as "CASH" | "TRANSFER")
+              }}
+              className="grid w-full grid-cols-2"
+            >
               {(["CASH", "TRANSFER"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setPaymentMethod(m)}
-                  className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${
-                    paymentMethod === m
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:bg-muted"
-                  }`}
-                >
-                  {m === "CASH" ? "💵 Tunai" : "🏦 Transfer"}
-                </button>
+                <ToggleGroupItem key={m} value={m} className="w-full">
+                  {m === "CASH" ? "Tunai" : "Transfer"}
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
 
           {/* FIFO Preview */}
@@ -260,32 +269,30 @@ export function VendorPaymentModal({
               className="resize-none"
             />
           </div>
-
-          {/* Actions */}
-          <div className="flex gap-2 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              className="flex-1 gap-2"
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-            >
-              {isSubmitting ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> Memproses...</>
-              ) : (
-                <><Banknote className="h-4 w-4" /> Konfirmasi Bayar</>
-              )}
-            </Button>
-          </div>
         </div>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+          >
+            Batal
+          </Button>
+          <Button
+            type="button"
+            className="gap-2"
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+          >
+            {isSubmitting ? (
+              <><Spinner /> Memproses...</>
+            ) : (
+              <><Banknote className="h-4 w-4" /> Konfirmasi Bayar</>
+            )}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

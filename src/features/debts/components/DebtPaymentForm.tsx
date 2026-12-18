@@ -3,17 +3,23 @@
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import { Spinner } from "@/components/ui/spinner"
+import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
 import { FifoAllocationPreview } from "./FifoAllocationPreview"
 import { useToast } from "@/hooks/useToast"
@@ -122,7 +128,7 @@ export function DebtPaymentForm({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Bayar Hutang</DialogTitle>
           <DialogDescription>
@@ -131,7 +137,8 @@ export function DebtPaymentForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0 gap-4">
+          <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           <input type="hidden" {...register("customerId")} value={customerId} />
 
           {/* Info total hutang */}
@@ -157,19 +164,21 @@ export function DebtPaymentForm({
 
           <div className="space-y-2">
             <Label htmlFor="pay-amount">Nominal Pembayaran</Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-              <Input
+            <InputGroup className="h-11">
+              <InputGroupAddon align="inline-start">
+                <InputGroupText>Rp</InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
                 id="pay-amount"
                 type="number"
                 min={1}
                 placeholder="0"
-                className="pl-9 text-lg font-semibold h-11"
+                className="text-lg font-semibold"
                 {...register("amount", { valueAsNumber: true })}
                 aria-invalid={!!errors.amount}
                 autoFocus
               />
-            </div>
+            </InputGroup>
             {errors.amount && (
               <p className="text-xs text-destructive">{errors.amount.message}</p>
             )}
@@ -194,20 +203,20 @@ export function DebtPaymentForm({
               {...register("notes")}
             />
           </div>
+          </div>
 
-          <div className="flex gap-2 pt-1">
-            <Button type="button" variant="outline" className="flex-1" onClick={handleClose} disabled={isSubmitting}>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
               Batal
             </Button>
             <Button
               type="submit"
-              className="flex-1"
               disabled={isSubmitting || !amount || amount <= 0}
             >
-              {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {isSubmitting && <Spinner className="mr-2" />}
               Konfirmasi Pembayaran
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

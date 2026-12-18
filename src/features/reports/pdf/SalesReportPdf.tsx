@@ -2,8 +2,7 @@ import { Document, Page, View, Text } from "@react-pdf/renderer"
 import { PDF_PAGE_SIZE_F4, shared, COLORS, formatRp, formatPct } from "@/lib/pdf/styles"
 import { PdfHeader } from "@/lib/pdf/PdfHeader"
 import { PdfFooter } from "@/lib/pdf/PdfFooter"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB, toCalendarDateParam } from "@/lib/timezone"
 import type { SalesReport } from "../types/report.types"
 
 interface SalesReportPdfProps {
@@ -19,7 +18,7 @@ interface SalesReportPdfProps {
 export function SalesReportPdf({
   data, storeName, storeAddress, storePhone, logoUrl, dateFrom, dateTo,
 }: SalesReportPdfProps) {
-  const period = `${format(dateFrom, "dd MMM yyyy", { locale: idLocale })} – ${format(dateTo, "dd MMM yyyy", { locale: idLocale })}`
+  const period = `${formatWIB(toCalendarDateParam(dateFrom), "dd MMM yyyy")} – ${formatWIB(toCalendarDateParam(dateTo), "dd MMM yyyy")}`
 
   return (
     <Document
@@ -97,10 +96,7 @@ export function SalesReportPdf({
 
           {/* Rows */}
           {data.data.map((row, i) => {
-            let dateLabel = row.date
-            try {
-              dateLabel = format(new Date(row.date), "dd MMM yyyy", { locale: idLocale })
-            } catch {}
+            const dateLabel = formatWIB(row.date, "dd MMM yyyy")
 
             return (
               <View key={row.date} style={[shared.tableRow, i % 2 === 1 ? shared.tableRowAlt : {}]}>

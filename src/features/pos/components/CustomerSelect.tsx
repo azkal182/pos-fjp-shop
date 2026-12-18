@@ -1,9 +1,23 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { X, AlertCircle, User, Search } from "lucide-react"
+import { useEffect, useState } from "react"
+import { X, AlertCircle, User, ChevronsUpDown } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { useCartStore } from "../stores/cart.store"
 
@@ -20,34 +34,27 @@ export function CustomerSelect() {
     setCustomer, setWalkIn, clearCustomer,
   } = useCartStore()
 
+  const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [results, setResults] = useState<Customer[]>([])
-  const [showDropdown, setShowDropdown] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!search.trim()) { setResults([]); return }
+    if (!open) return
     const timer = setTimeout(async () => {
       setIsLoading(true)
       try {
-        const res = await fetch(`/api/customers?search=${encodeURIComponent(search)}&isActive=true&limit=8`)
+        const res = await fetch(`/api/customers?search=${encodeURIComponent(search)}&isActive=true&limit=10`)
         const json = await res.json()
         setResults(json.data ?? [])
-      } catch { setResults([]) }
-      finally { setIsLoading(false) }
-    }, 300)
+      } catch {
+        setResults([])
+      } finally {
+        setIsLoading(false)
+      }
+    }, 250)
     return () => clearTimeout(timer)
-  }, [search])
-
-  useEffect(() => {
-    if (activeIndex >= 0 && listRef.current) {
-      const item = listRef.current.children[activeIndex] as HTMLElement
-      item?.scrollIntoView({ block: "nearest" })
-    }
-  }, [activeIndex])
+  }, [search, open])
 
   async function handleSelect(customer: Customer) {
     let hasDebt = false
@@ -60,34 +67,14 @@ export function CustomerSelect() {
     } catch {}
     setCustomer(customer.id, customer.name, hasDebt, outstanding)
     setSearch("")
-    setShowDropdown(false)
+    setOpen(false)
   }
 
   function handleClear() {
     clearCustomer()
     setSearch("")
     setResults([])
-    setActiveIndex(-1)
-    setTimeout(() => inputRef.current?.focus(), 50)
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    const total = results.length
-    if (!showDropdown) return
-    if (e.key === "ArrowDown") {
-      e.preventDefault()
-      setActiveIndex((prev) => Math.min(prev + 1, total - 1))
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault()
-      setActiveIndex((prev) => Math.max(prev - 1, 0))
-    } else if (e.key === "Enter") {
-      e.preventDefault()
-      const customer = results[activeIndex]
-      if (customer) handleSelect(customer)
-    } else if (e.key === "Escape") {
-      setShowDropdown(false)
-      setActiveIndex(-1)
-    }
+    setOpen(true)
   }
 
   // Customer sudah dipilih
@@ -100,12 +87,15 @@ export function CustomerSelect() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{customerName}</p>
-            <p className="text-xs text-muted-foreground">{walkInSelected ? "UI-only Walk-in" : "Customer terdaftar"}</p>
+            <p className="text-xs text-muted-foreground">
+              {walkInSelected ? "Pelanggan umum (Walk-in)" : "Customer terdaftar"}
+            </p>
           </div>
           <Button
+            type="button"
             variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+            size="icon-sm"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
             onClick={handleClear}
             aria-label="Ganti customer"
           >
@@ -114,100 +104,96 @@ export function CustomerSelect() {
         </div>
 
         {customerHasDebt && (
-          <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 dark:bg-amber-950/20 dark:border-amber-900/50">
-            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-xs leading-relaxed">
-              <p className="font-semibold text-amber-700 dark:text-amber-400">Ada hutang outstanding</p>
+          <Alert className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-400">
+            <AlertCircle className="text-amber-600 dark:text-amber-400" />
+            <AlertTitle className="text-xs font-semibold">Ada hutang outstanding</AlertTitle>
+            <AlertDescription className="text-xs text-amber-700 dark:text-amber-300">
               <CurrencyDisplay
                 amount={customerOutstandingDebt}
-                className="text-xs font-bold text-amber-700 dark:text-amber-400"
+                className="text-xs font-bold text-amber-700 dark:text-amber-300"
               />
-            </div>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
       </div>
     )
   }
 
-  // Mode search
   return (
-    // overflow-visible penting agar dropdown tidak terpotong oleh parent
-    <div className="relative" style={{ isolation: "auto" }}>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-        <Input
-          ref={inputRef}
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setShowDropdown(true) }}
-          onFocus={() => setShowDropdown(true)}
-          onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-          onKeyDown={handleKeyDown}
-          placeholder="Cari customer..."
-          className="pl-8 text-sm h-9"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={showDropdown}
-        />
-      </div>
+    <div className="space-y-2">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between font-normal text-muted-foreground"
+          >
+            <span>Cari customer...</span>
+            <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+          <Command shouldFilter={false}>
+            <CommandInput
+              value={search}
+              onValueChange={setSearch}
+              placeholder="Ketik nama atau nomor HP..."
+            />
+            <CommandList>
+              {isLoading ? (
+                <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
+                  <Spinner className="size-3.5" />
+                  Mencari customer...
+                </div>
+              ) : (
+                <>
+                  <CommandEmpty>Tidak ada customer ditemukan.</CommandEmpty>
+                  <CommandGroup>
+                    {results.map((c) => (
+                      <CommandItem
+                        key={c.id}
+                        value={c.id}
+                        onSelect={() => handleSelect(c)}
+                        className="flex items-center gap-2 py-2"
+                      >
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 shrink-0">
+                          <User className="h-3.5 w-3.5 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{c.name}</p>
+                          {c.phone && <p className="text-xs text-muted-foreground">{c.phone}</p>}
+                        </div>
+                        {c.totalOutstanding > 0 && (
+                          <div className="text-right shrink-0">
+                            <p className="text-[10px] text-amber-600 font-medium">Hutang</p>
+                            <CurrencyDisplay amount={c.totalOutstanding} className="text-xs text-amber-600" />
+                          </div>
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </>
+              )}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
 
       <Button
         type="button"
         variant="outline"
         size="sm"
-        className="mt-2 h-8 text-xs"
-        onMouseDown={(e) => e.preventDefault()}
+        className="w-full"
         onClick={() => setWalkIn()}
       >
-        Pilih Walk-in (UI)
+        <User className="h-3.5 w-3.5" />
+        Pilih Pelanggan Walk-in
       </Button>
 
-      {/* Dropdown — fixed positioning agar tidak terpotong card */}
-      {showDropdown && (
-        <div className="absolute left-0 right-0 mt-1 bg-background border rounded-lg shadow-xl overflow-hidden"
-          style={{ zIndex: 9999, top: "100%" }}
-          ref={listRef}
-          role="listbox"
-        >
-          {isLoading && (
-            <div className="px-3 py-2.5 text-xs text-muted-foreground">Mencari...</div>
-          )}
-
-          {!isLoading && search.trim() && results.length === 0 && (
-            <div className="px-3 py-2.5 text-xs text-muted-foreground">Tidak ada customer ditemukan</div>
-          )}
-
-          {results.map((c, i) => (
-            <button
-              key={c.id}
-              type="button"
-              role="option"
-              aria-selected={activeIndex === i}
-              className={`w-full text-left px-3 py-2.5 text-sm transition-colors flex items-center gap-2 border-b last:border-0 ${
-                activeIndex === i ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-              }`}
-              onMouseDown={(e) => { e.preventDefault(); handleSelect(c) }}
-              onMouseEnter={() => setActiveIndex(i)}
-            >
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 shrink-0">
-                <User className="h-3.5 w-3.5 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{c.name}</p>
-                {c.phone && <p className="text-xs text-muted-foreground">{c.phone}</p>}
-              </div>
-              {c.totalOutstanding > 0 && (
-                <div className="text-right shrink-0">
-                  <p className="text-xs text-amber-600 font-medium">Hutang</p>
-                  <CurrencyDisplay amount={c.totalOutstanding} className="text-xs text-amber-600" />
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <p className="text-xs text-muted-foreground mt-1.5">
-        Customer wajib dipilih (atau pilih Walk-in mode UI)
+      <p className="text-xs text-muted-foreground">
+        Pilih customer terdaftar atau Walk-in untuk melanjutkan.
       </p>
     </div>
   )

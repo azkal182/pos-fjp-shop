@@ -1,8 +1,12 @@
 "use client"
 
 import { Search, X } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
@@ -23,38 +27,42 @@ export function SearchInput({
   className,
 }: SearchInputProps) {
   const [localValue, setLocalValue] = useState(value)
+  const [prevValue, setPrevValue] = useState(value)
   const debouncedValue = useDebounce(localValue, debounceMs)
+
+  if (value !== prevValue) {
+    setPrevValue(value)
+    setLocalValue(value)
+  }
 
   useEffect(() => {
     onChange(debouncedValue)
   }, [debouncedValue]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    setLocalValue(value)
-  }, [value])
-
   return (
-    <div className={cn("relative", className)}>
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-      <Input
+    <InputGroup className={cn(className)}>
+      <InputGroupAddon align="inline-start">
+        <Search />
+      </InputGroupAddon>
+      <InputGroupInput
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         placeholder={placeholder}
-        className="pl-9 pr-8"
       />
       {localValue && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
-          onClick={() => {
-            setLocalValue("")
-            onChange("")
-          }}
-        >
-          <X className="h-3 w-3" />
-        </Button>
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            size="icon-xs"
+            aria-label="Hapus pencarian"
+            onClick={() => {
+              setLocalValue("")
+              onChange("")
+            }}
+          >
+            <X />
+          </InputGroupButton>
+        </InputGroupAddon>
       )}
-    </div>
+    </InputGroup>
   )
 }

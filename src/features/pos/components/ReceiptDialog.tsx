@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect } from "react"
-import { Printer, ShoppingCart, X } from "lucide-react"
+import { Printer, ShoppingCart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { StatusBadge } from "@/components/shared/StatusBadge"
@@ -61,7 +61,7 @@ export function ReceiptDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm max-w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-sm max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Printer className="h-4 w-4" />
@@ -69,7 +69,7 @@ export function ReceiptDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Header struk */}
           <div className="text-center space-y-1">
             <h2 className="font-bold text-lg">{store.storeName}</h2>
@@ -171,21 +171,20 @@ export function ReceiptDialog({
           {store.receiptNote && (
             <p className="text-xs text-center text-muted-foreground">{store.receiptNote}</p>
           )}
-
-          {/* Actions */}
-          <div className="flex gap-2">
-            <Button variant="outline" className="flex-1" onClick={handlePrint}>
-              <Printer className="h-4 w-4 mr-2" />
-              Print
-            </Button>
-            {onNewTransaction && (
-              <Button className="flex-1" onClick={onNewTransaction}>
-                <ShoppingCart className="h-4 w-4 mr-2" />
-                {newTransactionLabel}
-              </Button>
-            )}
-          </div>
         </div>
+
+        <DialogFooter className="sm:justify-between">
+          <Button variant="outline" className="flex-1" onClick={handlePrint}>
+            <Printer className="h-4 w-4 mr-2" />
+            Print
+          </Button>
+          {onNewTransaction && (
+            <Button className="flex-1" onClick={onNewTransaction}>
+              <ShoppingCart className="h-4 w-4 mr-2" />
+              {newTransactionLabel}
+            </Button>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

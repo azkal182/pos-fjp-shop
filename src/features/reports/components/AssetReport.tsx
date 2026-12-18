@@ -1,14 +1,17 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { FileDown, Loader2 } from "lucide-react"
+import { FileDown } from "lucide-react"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
+import { Spinner } from "@/components/ui/spinner"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { DataTable, type Column } from "@/components/shared/DataTable"
 import { Pagination } from "@/components/shared/Pagination"
+import { StatusBadge } from "@/components/shared/StatusBadge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePdfExport, fetchImageAsBase64 } from "@/lib/pdf/usePdfExport"
 import { useSettingsStore } from "@/stores/settings.store"
@@ -76,15 +79,7 @@ export function AssetReport() {
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <p className="font-medium text-sm">{row.productName}</p>
-            <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                row.isActive
-                  ? "bg-green-100 text-green-800 border-green-200 dark:bg-green-950/40 dark:text-green-400 dark:border-green-800"
-                  : "bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700"
-              }`}
-            >
-              {row.isActive ? "Aktif" : "Nonaktif"}
-            </span>
+            <StatusBadge status={row.isActive ? "ACTIVE" : "INACTIVE"} className="text-[10px]" />
           </div>
           <p className="text-xs text-muted-foreground">
             {row.categoryName} · <span className="font-mono">{row.productCode}</span> · {row.unit}
@@ -147,40 +142,66 @@ export function AssetReport() {
           disabled={isGenerating || isLoading || !data}
           className="gap-2 shrink-0"
         >
-          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+          {isGenerating ? <Spinner /> : <FileDown className="h-4 w-4" />}
           Export PDF
         </Button>
       </div>
 
       {isLoading ? (
-        <Skeleton className="h-64 w-full" />
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i} className="py-4">
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-6 w-32" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card>
+            <CardContent className="space-y-3 py-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-8 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       ) : data ? (
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-lg border bg-card p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Produk</p>
-              <p className="text-xl font-bold">{data.totalProducts.toLocaleString("id-ID")}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Total Qty Asset: {data.totalAssetQty.toLocaleString("id-ID")}
-                {data.totalReservedQty > 0 ? ` (${data.totalReservedQty.toLocaleString("id-ID")} pending)` : ""}
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Beli)</p>
-              <CurrencyDisplay amount={data.totalAssetBuyValue} className="text-xl font-bold" />
-              <p className="text-xs text-muted-foreground mt-0.5">Modal stok saat ini</p>
-            </div>
-            <div className="rounded-lg border border-green-200 dark:border-green-900/50 bg-card p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Jual)</p>
-              <CurrencyDisplay amount={data.totalAssetSellValue} className="text-xl font-bold text-green-600" />
-              <p className="text-xs text-muted-foreground mt-0.5">Estimasi nilai jual</p>
-            </div>
-            <div className="rounded-lg border border-blue-200 dark:border-blue-900/50 bg-card p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Potensi Profit</p>
-              <CurrencyDisplay amount={data.potentialProfit} className="text-xl font-bold text-blue-600" />
-              <p className="text-xs text-muted-foreground mt-0.5">Selisih nilai jual & beli</p>
-            </div>
+            <Card className="py-4">
+              <CardContent>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Produk</p>
+                <p className="text-xl font-bold">{data.totalProducts.toLocaleString("id-ID")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Total Qty Asset: {data.totalAssetQty.toLocaleString("id-ID")}
+                  {data.totalReservedQty > 0 ? ` (${data.totalReservedQty.toLocaleString("id-ID")} pending)` : ""}
+                </p>
+              </CardContent>
+            </Card>
+            <Card className="py-4">
+              <CardContent>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Beli)</p>
+                <CurrencyDisplay amount={data.totalAssetBuyValue} className="text-xl font-bold" />
+                <p className="text-xs text-muted-foreground mt-0.5">Modal stok saat ini</p>
+              </CardContent>
+            </Card>
+            <Card className="py-4 border-green-200 dark:border-green-900/50">
+              <CardContent>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total Nilai Asset (Harga Jual)</p>
+                <CurrencyDisplay amount={data.totalAssetSellValue} className="text-xl font-bold text-green-600" />
+                <p className="text-xs text-muted-foreground mt-0.5">Estimasi nilai jual</p>
+              </CardContent>
+            </Card>
+            <Card className="py-4 border-blue-200 dark:border-blue-900/50">
+              <CardContent>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Potensi Profit</p>
+                <CurrencyDisplay amount={data.potentialProfit} className="text-xl font-bold text-blue-600" />
+                <p className="text-xs text-muted-foreground mt-0.5">Selisih nilai jual &amp; beli</p>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Table + Pagination */}

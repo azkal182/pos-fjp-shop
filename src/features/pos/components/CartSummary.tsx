@@ -1,7 +1,12 @@
 "use client"
 
-import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { useCartStore } from "../stores/cart.store"
 
@@ -29,17 +34,19 @@ export function CartSummary() {
       {/* Diskon total */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground shrink-0">Diskon</span>
-        <div className="relative">
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">Rp</span>
-          <Input
+        <InputGroup className="w-36">
+          <InputGroupAddon align="inline-start">
+            <InputGroupText className="text-xs">Rp</InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
             type="number"
             min={0}
             value={discountAmount || ""}
             onChange={(e) => setDiscount(Number(e.target.value))}
-            className="h-8 w-36 text-right text-sm pl-8"
+            className="text-right"
             placeholder="0"
           />
-        </div>
+        </InputGroup>
       </div>
 
       <Separator />

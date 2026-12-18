@@ -1,10 +1,19 @@
 import { Inbox } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { cn } from "@/lib/utils"
 
 interface EmptyStateProps {
   title?: string
   description?: string
+  icon?: React.ReactNode
   action?: {
     label: string
     onClick: () => void
@@ -15,23 +24,26 @@ interface EmptyStateProps {
 export function EmptyState({
   title = "Tidak ada data",
   description,
+  icon,
   action,
   className,
 }: EmptyStateProps) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-3 py-8 text-center", className)}>
-      <Inbox className="h-10 w-10 text-muted-foreground/50" />
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        {description && (
-          <p className="text-xs text-muted-foreground/70 mt-1">{description}</p>
-        )}
-      </div>
+    <Empty className={cn("py-8", className)}>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {icon ?? <Inbox />}
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
       {action && (
-        <Button variant="outline" size="sm" onClick={action.onClick}>
-          {action.label}
-        </Button>
+        <EmptyContent>
+          <Button variant="outline" size="sm" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        </EmptyContent>
       )}
-    </div>
+    </Empty>
   )
 }

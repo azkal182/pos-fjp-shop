@@ -5,6 +5,7 @@ import { PageWrapper } from "@/components/layout/PageWrapper"
 import { TransactionTable } from "@/features/transactions/components/TransactionTable"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useToast } from "@/hooks/useToast"
+import { toCalendarDateParam } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface Transaction {
@@ -38,8 +39,8 @@ export default function TransactionsPage() {
       const params = new URLSearchParams()
       params.set("page", String(page))
       if (filters.paymentStatus) params.set("paymentStatus", filters.paymentStatus)
-      if (filters.dateFrom) params.set("dateFrom", filters.dateFrom.toISOString())
-      if (filters.dateTo) params.set("dateTo", filters.dateTo.toISOString())
+      if (filters.dateFrom) params.set("dateFrom", toCalendarDateParam(filters.dateFrom))
+      if (filters.dateTo) params.set("dateTo", toCalendarDateParam(filters.dateTo))
       const res = await fetch(`/api/transactions?${params}`)
       const json = await res.json()
       setTransactions(json.data ?? [])

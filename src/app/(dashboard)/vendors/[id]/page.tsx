@@ -12,6 +12,7 @@ import { DepositCard } from "@/features/deposits/components/DepositCard"
 import { VendorPurchaseHistory } from "@/features/vendors/components/VendorPurchaseHistory"
 import { VendorPaymentForm } from "@/features/vendors/components/VendorPaymentForm"
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner"
+import { StatusBadge } from "@/components/shared/StatusBadge"
 import { useToast } from "@/hooks/useToast"
 import type { CreateVendorInput } from "@/features/vendors/schemas"
 
@@ -101,13 +102,7 @@ export default function VendorDetailPage() {
             {vendor.phone && <p className="text-sm text-muted-foreground">{vendor.phone}</p>}
             {vendor.address && <p className="text-sm text-muted-foreground">{vendor.address}</p>}
             <div className="flex items-center gap-2 pt-1">
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                vendor.isActive
-                  ? "bg-green-100 text-green-800 border-green-200"
-                  : "bg-gray-100 text-gray-600 border-gray-200"
-              }`}>
-                {vendor.isActive ? "Aktif" : "Nonaktif"}
-              </span>
+              <StatusBadge status={vendor.isActive ? "ACTIVE" : "INACTIVE"} />
               <span className="text-xs text-muted-foreground">{vendor._count.purchases} pembelian</span>
             </div>
           </div>

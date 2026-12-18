@@ -8,6 +8,7 @@ import { StockMovementTable } from "@/features/stock-movements/components/StockM
 import { StockAdjustmentForm } from "@/features/stock-movements/components/StockAdjustmentForm"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useToast } from "@/hooks/useToast"
+import { toCalendarDateParam } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface StockMovement {
@@ -44,8 +45,8 @@ export default function StockMovementsPage() {
       params.set("limit", "20")
       if (debouncedSearch) params.set("search", debouncedSearch)
       if (filters.type) params.set("type", filters.type)
-      if (filters.dateFrom) params.set("dateFrom", filters.dateFrom.toISOString())
-      if (filters.dateTo) params.set("dateTo", filters.dateTo.toISOString())
+      if (filters.dateFrom) params.set("dateFrom", toCalendarDateParam(filters.dateFrom))
+      if (filters.dateTo) params.set("dateTo", toCalendarDateParam(filters.dateTo))
       const res = await fetch(`/api/stock-movements?${params}`)
       const json = await res.json()
       setMovements(json.data ?? [])

@@ -1,7 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import type { FifoPreview } from "../types/debt.types"
 
 interface FifoAllocationPreviewProps {
@@ -41,7 +40,7 @@ export function FifoAllocationPreview({ preview, isLoading }: FifoAllocationPrev
             <div>
               <p className="font-mono font-semibold">{alloc.debtCode}</p>
               <p className="text-muted-foreground">
-                {format(new Date(alloc.debtDate), "dd MMM yyyy", { locale: idLocale })}
+                {formatWIB(alloc.debtDate, "dd MMM yyyy")}
                 {" · "}
                 Sisa <CurrencyDisplay amount={alloc.currentRemaining} className="text-xs" />
               </p>

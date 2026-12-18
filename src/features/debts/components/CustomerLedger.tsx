@@ -5,8 +5,7 @@ import { ChevronDown, ChevronRight, TrendingDown, TrendingUp } from "lucide-reac
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 
 interface LedgerEntry {
   date: string
@@ -178,7 +177,7 @@ export function CustomerLedger({ customerId, refreshKey }: CustomerLedgerProps) 
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground ml-5">
-                      {format(new Date(entry.date), "dd MMM yyyy HH:mm", { locale: idLocale })}
+                      {formatWIB(entry.date, "dd MMM yyyy HH:mm")}
                       {entry.meta?.notes && ` · ${entry.meta.notes}`}
                     </p>
                   </div>

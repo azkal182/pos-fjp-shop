@@ -4,8 +4,7 @@ import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 
 interface CustomerPaymentRow {
   id: string
@@ -57,7 +56,7 @@ export function CustomerPaymentHistory({ customerId, refreshKey }: { customerId:
                   <CurrencyDisplay amount={Number(row.amount)} className="text-sm font-semibold text-green-600" />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {format(new Date(row.paymentDate), "dd MMM yyyy HH:mm", { locale: idLocale })}
+                  {formatWIB(row.paymentDate, "dd MMM yyyy HH:mm")}
                   {row.notes ? ` · ${row.notes}` : ""}
                 </p>
                 {row.allocations.length > 0 && (

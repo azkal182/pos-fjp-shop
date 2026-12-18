@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server"
 import { withHandler } from "@/lib/api-handler"
 import { successResponse } from "@/lib/api-response"
 import { prisma } from "@/lib/prisma"
+import { differenceInCalendarDaysWIB } from "@/lib/timezone"
 
 /**
  * GET /api/vendor-debts/summary
@@ -41,10 +42,10 @@ export const GET = withHandler(async (_req: NextRequest) => {
 
   // Build maps
   const debtMap = new Map<string, { totalOutstanding: number; activeDebtsCount: number; oldestDays: number }>()
-  const now = Date.now()
+  const now = new Date()
 
   for (const debt of debts) {
-    const days = Math.floor((now - new Date(debt.debtDate).getTime()) / 86400000)
+    const days = Math.max(0, differenceInCalendarDaysWIB(now, debt.debtDate))
     const existing = debtMap.get(debt.vendorId)
     if (existing) {
       existing.totalOutstanding += Number(debt.remainingAmount)

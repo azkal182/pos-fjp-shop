@@ -1,9 +1,12 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import Image from "next/image"
-import { Upload, X, Loader2, ImageIcon } from "lucide-react"
+import { Upload, X, ImageIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Spinner } from "@/components/ui/spinner"
+import { useToast } from "@/hooks/useToast"
 import { cn } from "@/lib/utils"
 
 interface ImageUploadProps {
@@ -27,7 +30,9 @@ export function ImageUpload({
   disabled = false,
   maxSizeMB = 5,
 }: ImageUploadProps) {
+  const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
+  const toast = useToast()
   const [isUploading, setIsUploading] = useState(false)
   const [localPreview, setLocalPreview] = useState<string | null>(null)
 
@@ -39,7 +44,7 @@ export function ImageUpload({
 
     // Validasi ukuran
     if (file.size > maxSizeMB * 1024 * 1024) {
-      alert(`Ukuran file maksimal ${maxSizeMB} MB`)
+      toast.error(`Ukuran file maksimal ${maxSizeMB} MB`)
       return
     }
 
@@ -58,14 +63,14 @@ export function ImageUpload({
       const json = await res.json()
 
       if (!res.ok || !json.success) {
-        alert(json.error ?? "Upload gagal")
+        toast.error(json.error ?? "Upload gagal")
         setLocalPreview(null)
         return
       }
 
       onChange(json.data.url)
     } catch {
-      alert("Gagal menghubungi server upload")
+      toast.error("Gagal menghubungi server upload")
       setLocalPreview(null)
     } finally {
       setIsUploading(false)
@@ -83,20 +88,23 @@ export function ImageUpload({
 
   return (
     <div className={cn("space-y-2", className)}>
-      {label && <p className="text-sm font-medium">{label}</p>}
+      {label && <Label htmlFor={inputId}>{label}</Label>}
 
       <div className="flex items-start gap-4">
         {/* Preview area */}
-        <div
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled || isUploading}
+          onClick={() => inputRef.current?.click()}
+          aria-label={displayUrl ? "Ganti gambar" : "Upload gambar"}
           className={cn(
-            "relative flex h-24 w-24 shrink-0 items-center justify-center rounded-lg border-2 border-dashed bg-muted/30 overflow-hidden",
-            displayUrl ? "border-border" : "border-muted-foreground/30",
-            !disabled && "cursor-pointer hover:bg-muted/50 transition-colors"
+            "relative flex h-24 w-24 shrink-0 items-center justify-center rounded-lg border-2 border-dashed bg-muted/30 p-0 overflow-hidden hover:bg-muted/50",
+            displayUrl ? "border-border" : "border-muted-foreground/30"
           )}
-          onClick={() => !disabled && !isUploading && inputRef.current?.click()}
         >
           {isUploading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <Spinner className="size-6 text-muted-foreground" />
           ) : displayUrl ? (
             <Image
               src={displayUrl}
@@ -106,12 +114,12 @@ export function ImageUpload({
               unoptimized
             />
           ) : (
-            <div className="flex flex-col items-center gap-1 text-muted-foreground">
+            <span className="flex flex-col items-center gap-1 text-muted-foreground">
               <ImageIcon className="h-6 w-6" />
               <span className="text-[10px]">Klik upload</span>
-            </div>
+            </span>
           )}
-        </div>
+        </Button>
 
         {/* Actions */}
         <div className="flex flex-col gap-2 pt-1">
@@ -124,7 +132,7 @@ export function ImageUpload({
             className="gap-2"
           >
             {isUploading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Spinner className="size-3.5" />
             ) : (
               <Upload className="h-3.5 w-3.5" />
             )}
@@ -150,10 +158,11 @@ export function ImageUpload({
       </div>
 
       <input
+        id={inputId}
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
-        className="hidden"
+        className="sr-only"
         onChange={handleFileChange}
         disabled={disabled || isUploading}
       />

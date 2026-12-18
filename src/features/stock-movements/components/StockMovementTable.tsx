@@ -11,8 +11,8 @@ import { DataTable, type Column } from "@/components/shared/DataTable"
 import { SearchInput } from "@/components/shared/SearchInput"
 import { DateRangePicker } from "@/components/shared/DateRangePicker"
 import { Pagination } from "@/components/shared/Pagination"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { StatusBadge } from "@/components/shared/StatusBadge"
+import { formatWIB } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface StockMovement {
@@ -24,13 +24,6 @@ interface StockMovement {
   referenceCode: string | null
   createdAt: string
   product: { id: string; name: string; code: string; unit: string }
-}
-
-const TYPE_LABELS: Record<string, { label: string; color: string }> = {
-  PURCHASE_IN:    { label: "Barang Masuk",        color: "bg-green-100 text-green-800 border-green-200" },
-  SALE_OUT:       { label: "Penjualan",            color: "bg-red-100 text-red-800 border-red-200" },
-  ADJUSTMENT_IN:  { label: "Penyesuaian Masuk",   color: "bg-blue-100 text-blue-800 border-blue-200" },
-  ADJUSTMENT_OUT: { label: "Penyesuaian Keluar",  color: "bg-yellow-100 text-yellow-800 border-yellow-200" },
 }
 
 interface StockMovementTableProps {
@@ -69,14 +62,7 @@ export function StockMovementTable({
     },
     {
       header: "Tipe",
-      render: (row) => {
-        const info = TYPE_LABELS[row.type] ?? { label: row.type, color: "bg-gray-100 text-gray-700 border-gray-200" }
-        return (
-          <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${info.color}`}>
-            {info.label}
-          </span>
-        )
-      },
+      render: (row) => <StatusBadge status={row.type} />,
     },
     {
       header: "Qty",
@@ -104,7 +90,7 @@ export function StockMovementTable({
       header: "Tanggal",
       render: (row) => (
         <span className="text-xs text-muted-foreground">
-          {format(new Date(row.createdAt), "dd MMM yyyy HH:mm", { locale: idLocale })}
+          {formatWIB(row.createdAt, "dd MMM yyyy HH:mm")}
         </span>
       ),
     },

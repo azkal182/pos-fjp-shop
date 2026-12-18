@@ -1,15 +1,23 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Loader2, Wallet, ArrowDownLeft } from "lucide-react"
+import { Wallet, ArrowDownLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Spinner } from "@/components/ui/spinner"
+import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -135,12 +143,12 @@ export function PaymentModal({ open, onOpenChange, onConfirm, isSubmitting }: Pa
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Pembayaran</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Info customer + total */}
           <div className="rounded-md bg-muted/40 px-3 py-2.5 text-sm space-y-1.5">
             <div className="flex justify-between">
@@ -183,19 +191,21 @@ export function PaymentModal({ open, onOpenChange, onConfirm, isSubmitting }: Pa
           {/* Metode bayar */}
           <div className="space-y-2">
             <Label>Metode Pembayaran</Label>
-            <div className="grid grid-cols-2 gap-2">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={paymentMethod}
+              onValueChange={(v) => {
+                if (v) setPaymentMethod(v as "CASH" | "TRANSFER")
+              }}
+              className="grid w-full grid-cols-2"
+            >
               {availableMethods.map((method) => (
-                <button
-                  key={method} type="button"
-                  onClick={() => setPaymentMethod(method as "CASH" | "TRANSFER")}
-                  className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                    paymentMethod === method ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                  }`}
-                >
+                <ToggleGroupItem key={method} value={method} className="w-full">
                   {method === "CASH" ? "Tunai" : "Transfer"}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
 
           {/* Nominal bayar */}
@@ -203,26 +213,30 @@ export function PaymentModal({ open, onOpenChange, onConfirm, isSubmitting }: Pa
             <Label htmlFor="paid-amount">
               Nominal Bayar {useDepositChecked && depositUsed > 0 ? "(Tunai)" : ""}
             </Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-              <Input
+            <InputGroup className="h-12">
+              <InputGroupAddon align="inline-start">
+                <InputGroupText>Rp</InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
                 id="paid-amount"
-                type="number" min={0}
+                type="number"
+                min={0}
                 value={paidAmount || ""}
                 onChange={(e) => setPaidAmount(Number(e.target.value))}
-                className="pl-9 text-lg font-semibold h-12"
+                className="text-lg font-semibold"
                 placeholder="0"
                 autoFocus
               />
-            </div>
+            </InputGroup>
             <div className="flex flex-wrap gap-1.5">
               {suggests.map((s) => (
-                <button
-                  key={s} type="button"
+                <Button
+                  key={s}
+                  type="button"
+                  size="xs"
+                  variant={paidAmount === s ? "default" : "outline"}
+                  className="rounded-full"
                   onClick={() => setPaidAmount(s)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    paidAmount === s ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"
-                  }`}
                 >
                   {s === total ? (
                     <span className="flex items-center gap-1">
@@ -230,7 +244,7 @@ export function PaymentModal({ open, onOpenChange, onConfirm, isSubmitting }: Pa
                       {formatShort(s)}
                     </span>
                   ) : formatShort(s)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -273,28 +287,24 @@ export function PaymentModal({ open, onOpenChange, onConfirm, isSubmitting }: Pa
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Kelebihan Bayar: <CurrencyDisplay amount={effectiveOverpay} className="text-xs font-bold text-foreground" />
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOverpayAction("return")}
-                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                    overpayAction === "return" ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                  }`}
-                >
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={overpayAction}
+                onValueChange={(v) => {
+                  if (v) setOverpayAction(v as "return" | "deposit")
+                }}
+                className="grid w-full grid-cols-2"
+              >
+                <ToggleGroupItem value="return" className="w-full text-xs gap-1.5">
                   <ArrowDownLeft className="h-3.5 w-3.5" />
                   Kembalikan Tunai
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOverpayAction("deposit")}
-                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                    overpayAction === "deposit" ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                  }`}
-                >
+                </ToggleGroupItem>
+                <ToggleGroupItem value="deposit" className="w-full text-xs gap-1.5">
                   <Wallet className="h-3.5 w-3.5" />
                   Simpan Deposit
-                </button>
-              </div>
+                </ToggleGroupItem>
+              </ToggleGroup>
               {overpayAction === "deposit" && (
                 <p className="text-xs text-muted-foreground">
                   Deposit akan disimpan dan bisa dipakai di transaksi berikutnya
@@ -307,13 +317,15 @@ export function PaymentModal({ open, onOpenChange, onConfirm, isSubmitting }: Pa
           {effectiveOverpay > 0 && customerHasDebt && (
             <DebtAllocationPreview preview={fifoPreview} isLoading={isLoadingPreview} />
           )}
+        </div>
 
-          <Button className="w-full h-11" onClick={handleConfirm} disabled={!canConfirm}>
+        <DialogFooter>
+          <Button className="w-full h-10" onClick={handleConfirm} disabled={!canConfirm}>
             {isSubmitting ? (
-              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Memproses...</>
+              <><Spinner className="mr-2" /> Memproses...</>
             ) : "Konfirmasi Pembayaran"}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

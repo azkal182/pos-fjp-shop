@@ -14,14 +14,14 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DataTable, type Column } from "@/components/shared/DataTable"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
+import { EmptyState } from "@/components/shared/EmptyState"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { SearchInput } from "@/components/shared/SearchInput"
 import { Pagination } from "@/components/shared/Pagination"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DebtAgingBadge } from "./DebtAgingBadge"
 import { DebtPaymentForm } from "./DebtPaymentForm"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 import type { AgingResult } from "../services/debt-aging.service"
 
@@ -111,7 +111,7 @@ export function DebtTable({
       header: "Tanggal",
       render: (row) => (
         <span className="text-xs text-muted-foreground">
-          {format(new Date(row.debtDate), "dd MMM yyyy", { locale: idLocale })}
+          {formatWIB(row.debtDate, "dd MMM yyyy")}
         </span>
       ),
     },
@@ -210,9 +210,7 @@ export function DebtTable({
                   {[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}
                 </div>
               ) : summaryData.length === 0 ? (
-                <div className="rounded-lg border bg-card p-8 text-center">
-                  <p className="text-sm text-muted-foreground">Tidak ada hutang aktif</p>
-                </div>
+                <EmptyState title="Tidak ada hutang aktif" className="rounded-lg border bg-card" />
               ) : (
                 <div className="rounded-lg border overflow-hidden">
                   <div className="divide-y">

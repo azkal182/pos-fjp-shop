@@ -3,10 +3,22 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { AlertCircle, Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import { Spinner } from "@/components/ui/spinner"
 import { loginSchema, type LoginInput } from "../schemas/auth.schema"
 import { useAuth } from "../hooks/useAuth"
 
@@ -33,63 +45,85 @@ export function LoginForm() {
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          placeholder="admin@example.com"
-          autoComplete="email"
-          {...register("email")}
-          aria-invalid={!!errors.email}
-        />
-        {errors.email && (
-          <p className="text-sm text-destructive">{errors.email.message}</p>
-        )}
-      </div>
+  function handleEnterSubmit(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing || isSubmitting) return
+    e.preventDefault()
+    void handleSubmit(onSubmit)()
+  }
 
-      <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
-        <div className="relative">
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            placeholder="••••••••"
-            autoComplete="current-password"
-            {...register("password")}
-            aria-invalid={!!errors.password}
-            className="pr-10"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-        {errors.password && (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
-        )}
-      </div>
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <FieldGroup className="gap-4">
+        <Field data-invalid={!!errors.email}>
+          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <InputGroup className="h-10">
+            <InputGroupAddon align="inline-start">
+              <Mail />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="email"
+              type="email"
+              placeholder="admin@example.com"
+              autoComplete="email"
+              enterKeyHint="go"
+              autoFocus
+              onKeyDown={handleEnterSubmit}
+              {...register("email")}
+              aria-invalid={!!errors.email}
+            />
+          </InputGroup>
+          <FieldError errors={errors.email ? [errors.email] : undefined} />
+        </Field>
+
+        <Field data-invalid={!!errors.password}>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <InputGroup className="h-10">
+            <InputGroupAddon align="inline-start">
+              <Lock />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              enterKeyHint="go"
+              onKeyDown={handleEnterSubmit}
+              {...register("password")}
+              aria-invalid={!!errors.password}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                type="button"
+                size="icon-xs"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+              >
+                {showPassword ? <EyeOff /> : <Eye />}
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
+          <FieldError errors={errors.password ? [errors.password] : undefined} />
+        </Field>
+      </FieldGroup>
 
       {errors.root && (
-        <div className="rounded-md bg-destructive/10 border border-destructive/20 px-3 py-2">
-          <p className="text-sm text-destructive">{errors.root.message}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{errors.root.message}</AlertDescription>
+        </Alert>
       )}
 
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
+      <Button type="submit" size="lg" className="w-full h-10 gap-2 font-semibold" disabled={isSubmitting}>
         {isSubmitting ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Spinner />
             Masuk...
           </>
         ) : (
-          "Masuk"
+          <>
+            <LogIn className="h-4 w-4" />
+            Masuk
+          </>
         )}
       </Button>
     </form>

@@ -2,7 +2,7 @@
  * Pure client-safe utility — tidak mengimport prisma atau server modules.
  * Bisa digunakan di Client Components.
  */
-import { differenceInDays } from "date-fns"
+import { differenceInCalendarDaysWIB } from "@/lib/timezone"
 
 export interface AgingCategory {
   id: string
@@ -23,7 +23,7 @@ export function classifyDebtClient(
   debtDate: Date | string,
   categories: AgingCategory[]
 ): AgingResult | null {
-  const daysDiff = differenceInDays(new Date(), new Date(debtDate))
+  const daysDiff = Math.max(0, differenceInCalendarDaysWIB(new Date(), debtDate))
 
   for (const cat of categories) {
     const withinMin = daysDiff >= cat.minDays

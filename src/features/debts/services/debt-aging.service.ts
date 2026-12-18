@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma"
-import { differenceInDays } from "date-fns"
 import type { DebtAgingCategory } from "@/generated/prisma"
 import { classifyDebtClient, type AgingResult } from "../utils/aging.utils"
 

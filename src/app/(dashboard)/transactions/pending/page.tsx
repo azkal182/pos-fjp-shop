@@ -2,10 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { ClipboardList, CheckCircle2, X, Eye, Clock } from "lucide-react"
+import { ClipboardList, CheckCircle2, X, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { PageWrapper } from "@/components/layout/PageWrapper"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
+import { EmptyState } from "@/components/shared/EmptyState"
+import { StatusBadge } from "@/components/shared/StatusBadge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { useToast } from "@/hooks/useToast"
@@ -68,22 +71,24 @@ export default function PendingTransactionsPage() {
   return (
     <PageWrapper title="Order Pending">
       {/* Summary */}
-      <div className="rounded-xl border bg-card p-4 flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
-          <ClipboardList className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-        </div>
-        <div>
-          <p className="text-sm font-semibold">
-            {isLoading ? "..." : meta.total} order menunggu konfirmasi
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Konfirmasi order untuk mencatat stok, pembayaran, dan hutang
-          </p>
-        </div>
-      </div>
+      <Card className="py-4">
+        <CardContent className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+            <ClipboardList className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">
+              {isLoading ? "..." : meta.total} order menunggu konfirmasi
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Konfirmasi order untuk mencatat stok, pembayaran, dan hutang
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* List */}
-      <div className="rounded-xl border bg-card overflow-hidden">
+      <Card className="gap-0 py-0">
         <div className="px-4 py-3 border-b bg-muted/30">
           <h3 className="text-sm font-semibold">Daftar Order Pending</h3>
         </div>
@@ -101,22 +106,20 @@ export default function PendingTransactionsPage() {
             ))}
           </div>
         ) : drafts.length === 0 ? (
-          <div className="px-4 py-14 text-center">
-            <CheckCircle2 className="h-12 w-12 text-green-500/40 mx-auto mb-3" />
-            <p className="text-sm font-medium text-muted-foreground">Tidak ada order pending</p>
-            <p className="text-xs text-muted-foreground/70 mt-1">Semua order sudah dikonfirmasi</p>
-          </div>
+          <EmptyState
+            icon={<CheckCircle2 className="text-green-500" />}
+            title="Tidak ada order pending"
+            description="Semua order sudah dikonfirmasi"
+            className="py-12"
+          />
         ) : (
           <div className="divide-y">
             {drafts.map((draft) => (
-              <div key={draft.id} className="px-4 py-3 flex items-center gap-4">
+              <div key={draft.id} className="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4">
                 <div className="flex-1 min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-semibold">{draft.code}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 px-2 py-0.5 text-[10px] font-semibold">
-                      <Clock className="h-3 w-3" />
-                      Pending
-                    </span>
+                    <StatusBadge status="DRAFT" />
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {draft.customer?.name ?? "Walk-in"}
@@ -161,7 +164,7 @@ export default function PendingTransactionsPage() {
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
       <Pagination meta={meta} onPageChange={setPage} />
 

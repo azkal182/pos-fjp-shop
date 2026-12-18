@@ -8,19 +8,10 @@
  * Tanggal menggunakan WIB (UTC+7) agar kode sesuai hari kalender Indonesia.
  */
 import { prisma } from "@/lib/prisma"
-
-/** Kembalikan tanggal dalam format YYYYMMDD berdasarkan timezone WIB (UTC+7) */
-function getWIBDateStr(): string {
-  const now = new Date()
-  // Offset WIB = UTC+7 = 7 * 60 * 60 * 1000 ms
-  const wibOffset = 7 * 60 * 60 * 1000
-  const wibDate = new Date(now.getTime() + wibOffset)
-  // toISOString() sekarang mengembalikan waktu WIB dalam format UTC string
-  return wibDate.toISOString().slice(0, 10).replace(/-/g, "")
-}
+import { formatDateCompactWIB } from "@/lib/timezone"
 
 export async function generateSequentialCode(prefix: string): Promise<string> {
-  const dateStr = getWIBDateStr()
+  const dateStr = formatDateCompactWIB()
 
   let maxSeq = 0
 

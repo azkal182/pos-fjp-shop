@@ -1,21 +1,28 @@
 import { prisma } from "@/lib/prisma"
 import {
-  startOfDay, endOfDay, startOfWeek, endOfWeek,
-  startOfMonth, endOfMonth, subMonths, subDays, format,
-} from "date-fns"
+  startOfDayWIB,
+  endOfDayWIB,
+  startOfWeekWIB,
+  startOfMonthWIB,
+  endOfMonthWIB,
+  subMonthsWIB,
+  subDaysWIB,
+  formatDateWIB,
+} from "@/lib/timezone"
 import { getDebtReport } from "@/features/reports/services/report.service"
 import type { DashboardData } from "../types/dashboard.types"
 
 export async function getDashboardData(): Promise<DashboardData> {
   const now = new Date()
-  const todayStart = startOfDay(now)
-  const todayEnd = endOfDay(now)
-  const weekStart = startOfWeek(now, { weekStartsOn: 1 })
-  const monthStart = startOfMonth(now)
-  const monthEnd = endOfMonth(now)
-  const prevMonthStart = startOfMonth(subMonths(now, 1))
-  const prevMonthEnd = endOfMonth(subMonths(now, 1))
-  const thirtyDaysAgo = startOfDay(subDays(now, 29))
+  const todayStart = startOfDayWIB(now)
+  const todayEnd = endOfDayWIB(now)
+  const weekStart = startOfWeekWIB(now, 1)
+  const monthStart = startOfMonthWIB(now)
+  const monthEnd = endOfMonthWIB(now)
+  const prevMonthAnchor = subMonthsWIB(now, 1)
+  const prevMonthStart = startOfMonthWIB(prevMonthAnchor)
+  const prevMonthEnd = endOfMonthWIB(prevMonthAnchor)
+  const thirtyDaysAgo = startOfDayWIB(subDaysWIB(now, 29))
 
   const [
     todayAgg,
@@ -119,7 +126,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   // Grafik: group by hari — dual line (accrual + cash)
   const chartMap = new Map<string, { revenue: number; cashCollected: number }>()
   for (const trx of chartData) {
-    const key = format(trx.transactionDate, "yyyy-MM-dd")
+    const key = formatDateWIB(trx.transactionDate)
     const existing = chartMap.get(key) ?? { revenue: 0, cashCollected: 0 }
     chartMap.set(key, {
       revenue: existing.revenue + Number(trx.totalAmount),

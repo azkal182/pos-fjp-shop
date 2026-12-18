@@ -3,8 +3,7 @@ import { Separator } from "@/components/ui/separator"
 import { DataTable, type Column } from "@/components/shared/DataTable"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { StatusBadge } from "@/components/shared/StatusBadge"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 
 interface TransactionItem {
   id: string
@@ -97,7 +96,7 @@ export function TransactionDetail({ transaction }: TransactionDetailProps) {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-mono">{transaction.code}</CardTitle>
             <p className="text-xs text-muted-foreground">
-              {format(new Date(transaction.transactionDate), "dd MMMM yyyy HH:mm", { locale: idLocale })}
+              {formatWIB(transaction.transactionDate, "dd MMMM yyyy HH:mm")}
             </p>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -207,7 +206,7 @@ export function TransactionDetail({ transaction }: TransactionDetailProps) {
                   {transaction.debt.payments.map((p) => (
                     <div key={p.id} className="flex justify-between text-xs">
                       <span className="text-muted-foreground">
-                        {format(new Date(p.paymentDate), "dd MMM yyyy", { locale: idLocale })}
+                        {formatWIB(p.paymentDate, "dd MMM yyyy")}
                         {p.source === "POS_OVERPAYMENT" && " (Overpay)"}
                       </span>
                       <CurrencyDisplay amount={Number(p.amount)} className="text-xs" />

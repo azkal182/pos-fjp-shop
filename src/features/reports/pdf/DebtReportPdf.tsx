@@ -2,8 +2,7 @@ import { Document, Page, View, Text } from "@react-pdf/renderer"
 import { PDF_PAGE_SIZE_F4, shared, COLORS, formatRp } from "@/lib/pdf/styles"
 import { PdfHeader } from "@/lib/pdf/PdfHeader"
 import { PdfFooter } from "@/lib/pdf/PdfFooter"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 
 interface DebtRow {
   id: string
@@ -118,8 +117,7 @@ export function DebtReportPdf({
               </View>
 
               {customer.debts.map((debt, di) => {
-                let dateLabel = ""
-                try { dateLabel = format(new Date(debt.debtDate), "dd MMM yyyy", { locale: idLocale }) } catch {}
+                const dateLabel = formatWIB(debt.debtDate, "dd MMM yyyy")
 
                 return (
                   <View key={debt.id} style={[shared.tableRow, di % 2 === 1 ? shared.tableRowAlt : {}]}>

@@ -3,6 +3,12 @@
 import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { useCartStore } from "../stores/cart.store"
 import type { CartItem as CartItemType } from "../types/pos.types"
@@ -47,17 +53,18 @@ export function CartItem({ item }: CartItemProps) {
         className="h-8 text-sm text-center"
       />
 
-      <div className="relative">
-        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">Rp</span>
-        <Input
+      <InputGroup>
+        <InputGroupAddon align="inline-start">
+          <InputGroupText className="text-xs">Rp</InputGroupText>
+        </InputGroupAddon>
+        <InputGroupInput
           type="number"
           min={0}
           value={item.discountAmount || ""}
           onChange={(e) => updateItemDiscount(item.productId, Number(e.target.value))}
-          className="h-8 text-sm pl-7"
           placeholder="0"
         />
-      </div>
+      </InputGroup>
 
       <div className="text-right shrink-0 pt-0.5 flex items-center justify-end gap-1.5">
         <div>

@@ -2,8 +2,7 @@ import { Document, Page, View, Text } from "@react-pdf/renderer"
 import { PDF_PAGE_SIZE_F4, shared, COLORS, formatRp, formatPct } from "@/lib/pdf/styles"
 import { PdfHeader } from "@/lib/pdf/PdfHeader"
 import { PdfFooter } from "@/lib/pdf/PdfFooter"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB, toCalendarDateParam } from "@/lib/timezone"
 import type { ProfitReport } from "../types/report.types"
 
 interface ProfitReportPdfProps {
@@ -19,7 +18,7 @@ interface ProfitReportPdfProps {
 export function ProfitReportPdf({
   data, storeName, storeAddress, storePhone, logoUrl, dateFrom, dateTo,
 }: ProfitReportPdfProps) {
-  const period = `${format(dateFrom, "dd MMM yyyy", { locale: idLocale })} – ${format(dateTo, "dd MMM yyyy", { locale: idLocale })}`
+  const period = `${formatWIB(toCalendarDateParam(dateFrom), "dd MMM yyyy")} – ${formatWIB(toCalendarDateParam(dateTo), "dd MMM yyyy")}`
 
   return (
     <Document title={`Laporan Profit — ${storeName}`} author={storeName} subject="Laporan Profit & Rugi">
@@ -90,8 +89,7 @@ export function ProfitReportPdf({
           </View>
 
           {data.data.map((row, i) => {
-            let dateLabel = row.date
-            try { dateLabel = format(new Date(row.date), "dd MMM yyyy", { locale: idLocale }) } catch {}
+            const dateLabel = formatWIB(row.date, "dd MMM yyyy")
             const margin = row.revenue > 0 ? (row.profit / row.revenue) * 100 : 0
 
             return (

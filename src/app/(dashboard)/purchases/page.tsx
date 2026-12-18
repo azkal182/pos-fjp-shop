@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { PageWrapper } from "@/components/layout/PageWrapper"
 import { PurchaseTable } from "@/features/purchases/components/PurchaseTable"
 import { useToast } from "@/hooks/useToast"
+import { toCalendarDateParam } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface Purchase {
@@ -42,8 +43,8 @@ export default function PurchasesPage() {
       const params = new URLSearchParams()
       params.set("page", String(page))
       if (filters.vendorId) params.set("vendorId", filters.vendorId)
-      if (filters.dateFrom) params.set("dateFrom", filters.dateFrom.toISOString())
-      if (filters.dateTo) params.set("dateTo", filters.dateTo.toISOString())
+      if (filters.dateFrom) params.set("dateFrom", toCalendarDateParam(filters.dateFrom))
+      if (filters.dateTo) params.set("dateTo", toCalendarDateParam(filters.dateTo))
       const res = await fetch(`/api/purchases?${params}`)
       const json = await res.json()
       setPurchases(json.data ?? [])

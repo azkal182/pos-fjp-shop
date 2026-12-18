@@ -6,8 +6,7 @@
  * Kompatibel dengan semua lebar printer thermal (58mm / 80mm).
  */
 
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 
 export interface ReceiptTransaction {
   id: string
@@ -65,8 +64,7 @@ export function ReceiptContent({
   logoUrl,
   receiptWidth = "80mm",
 }: ReceiptContentProps) {
-  const date = new Date(transaction.transactionDate)
-  const dateStr = format(date, "dd/MM/yyyy HH:mm", { locale: idLocale })
+  const dateStr = formatWIB(transaction.transactionDate, "dd/MM/yyyy HH:mm")
 
   const subtotal  = toNum(transaction.subtotal)
   const discount  = toNum(transaction.discountAmount)

@@ -1,5 +1,6 @@
 "use client"
 
+import { Fragment } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -21,6 +22,8 @@ const segmentLabels: Record<string, string> = {
   "stock-movements": "Pergerakan Stok",
   customers: "Customer",
   transactions: "Transaksi",
+  pending: "Order Pending",
+  confirm: "Konfirmasi",
   "vendor-debts": "Hutang Vendor",
   debts: "Hutang",
   reports: "Laporan",
@@ -76,7 +79,7 @@ export function Breadcrumb() {
         </BreadcrumbItem>
 
         {visibleCrumbs.map((crumb, i) => (
-          <span key={i} className="contents">
+          <Fragment key={crumb ? crumb.href : `ellipsis-${i}`}>
             <BreadcrumbSeparator className="shrink-0" />
             {crumb === null ? (
               <BreadcrumbItem className="shrink-0">
@@ -95,7 +98,7 @@ export function Breadcrumb() {
                 )}
               </BreadcrumbItem>
             )}
-          </span>
+          </Fragment>
         ))}
       </BreadcrumbList>
     </BreadcrumbRoot>

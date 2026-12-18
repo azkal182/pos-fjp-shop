@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { PageWrapper } from "@/components/layout/PageWrapper"
+import { Card, CardContent } from "@/components/ui/card"
 import { DebtTable } from "@/features/debts/components/DebtTable"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { useDebounce } from "@/hooks/useDebounce"
@@ -77,29 +78,35 @@ export default function DebtsPage() {
     <PageWrapper title="Hutang Customer">
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-lg border bg-card p-4 space-y-1">
-          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
-            <TrendingDown className="h-3.5 w-3.5" />
-            Total Outstanding
-          </div>
-          <CurrencyDisplay amount={summary.totalOutstanding} className="text-2xl font-bold text-red-600" />
-        </div>
-        <div className="rounded-lg border bg-card p-4 space-y-1">
-          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
-            <Users className="h-3.5 w-3.5" />
-            Customer Berpiutang
-          </div>
-          <p className="text-2xl font-bold">{summary.customersWithDebt}</p>
-        </div>
-        <div className="rounded-lg border bg-card p-4 space-y-1">
-          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
-            <Clock className="h-3.5 w-3.5" />
-            Hutang Terlama
-          </div>
-          <p className="text-2xl font-bold">
-            {summary.oldestDays !== null ? `${summary.oldestDays} hari` : "—"}
-          </p>
-        </div>
+        <Card className="py-4">
+          <CardContent className="space-y-1">
+            <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              <TrendingDown className="h-3.5 w-3.5" />
+              Total Outstanding
+            </div>
+            <CurrencyDisplay amount={summary.totalOutstanding} className="text-2xl font-bold text-red-600 dark:text-red-400" />
+          </CardContent>
+        </Card>
+        <Card className="py-4">
+          <CardContent className="space-y-1">
+            <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              <Users className="h-3.5 w-3.5" />
+              Customer Berpiutang
+            </div>
+            <p className="text-2xl font-bold">{summary.customersWithDebt}</p>
+          </CardContent>
+        </Card>
+        <Card className="py-4">
+          <CardContent className="space-y-1">
+            <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
+              <Clock className="h-3.5 w-3.5" />
+              Hutang Terlama
+            </div>
+            <p className="text-2xl font-bold">
+              {summary.oldestDays !== null ? `${summary.oldestDays} hari` : "—"}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* DebtTable dengan tabs built-in */}

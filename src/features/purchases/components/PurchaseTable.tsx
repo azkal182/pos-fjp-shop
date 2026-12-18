@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Eye, ImageIcon } from "lucide-react"
 import Link from "next/link"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -17,8 +18,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge"
 import { DateRangePicker } from "@/components/shared/DateRangePicker"
 import { Pagination } from "@/components/shared/Pagination"
 import { ReceiptImageDialog } from "./ReceiptImageDialog"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface Purchase {
@@ -71,7 +71,7 @@ export function PurchaseTable({
     {
       header: "Kode PO",
       render: (row) => (
-        <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{row.code}</span>
+        <Badge variant="secondary" className="font-mono text-xs">{row.code}</Badge>
       ),
     },
     {
@@ -81,11 +81,10 @@ export function PurchaseTable({
     {
       header: "Tanggal",
       render: (row) => {
-        const businessDate = new Date(row.purchaseDate)
-        const eventTime = new Date(row.createdAt || row.purchaseDate)
+        const eventTime = row.createdAt || row.purchaseDate
         return (
           <span className="text-sm text-muted-foreground">
-            {format(businessDate, "dd MMM yyyy", { locale: idLocale })} · {format(eventTime, "HH:mm", { locale: idLocale })}
+            {formatWIB(row.purchaseDate, "dd MMM yyyy")} · {formatWIB(eventTime, "HH:mm")}
           </span>
         )
       },
@@ -98,6 +97,7 @@ export function PurchaseTable({
     },
     {
       header: "Total",
+      className: "text-right",
       render: (row) => <CurrencyDisplay amount={Number(row.totalAmount)} className="font-semibold" />,
     },
     {
@@ -147,12 +147,12 @@ export function PurchaseTable({
   return (
     <div className="space-y-4">
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
         <Select
           value={filters.vendorId || "all"}
           onValueChange={(v) => onFilterChange("vendorId", v === "all" ? "" : v)}
         >
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-full sm:w-48">
             <SelectValue placeholder="Semua Vendor" />
           </SelectTrigger>
           <SelectContent>
@@ -167,7 +167,7 @@ export function PurchaseTable({
           value={{ from: filters.dateFrom, to: filters.dateTo }}
           onChange={onDateRangeChange}
           placeholder="Filter tanggal..."
-          className="w-64"
+          className="w-full sm:w-64"
         />
       </div>
 

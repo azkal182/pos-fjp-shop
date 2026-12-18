@@ -10,8 +10,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge"
 import { Pagination } from "@/components/shared/Pagination"
 import { VendorPaymentForm } from "./VendorPaymentForm"
 import { ReceiptImageDialog } from "@/features/purchases/components/ReceiptImageDialog"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface Purchase {
@@ -76,7 +75,7 @@ export function VendorPurchaseHistory({ vendorId, vendorName = "Vendor", onPayme
       header: "Tanggal",
       render: (row) => (
         <span className="text-xs text-muted-foreground">
-          {format(new Date(row.purchaseDate), "dd MMM yyyy", { locale: idLocale })}
+          {formatWIB(row.purchaseDate, "dd MMM yyyy")}
         </span>
       ),
     },

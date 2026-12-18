@@ -1,6 +1,14 @@
 import { prisma } from "@/lib/prisma"
-import { addDays, differenceInCalendarDays, format, startOfWeek, subDays } from "date-fns"
-import { startOfDayWIB, endOfDayWIB, formatDateWIB, parseDateWIB } from "@/lib/timezone"
+import {
+  addDaysWIB,
+  differenceInCalendarDaysWIB,
+  endOfDayWIB,
+  formatDateWIB,
+  parseDateWIB,
+  startOfDayWIB,
+  startOfWeekWIB,
+  subDaysWIB,
+} from "@/lib/timezone"
 import { ValidationError } from "@/lib/exceptions"
 import { getAgingCategories } from "@/features/debts/services/debt-aging.service"
 import { classifyDebtClient } from "@/features/debts/utils/aging.utils"
@@ -28,7 +36,7 @@ export async function getSalesReport(
   dateTo?: string,
   groupBy: "day" | "week" | "month" = "day"
 ): Promise<SalesReport> {
-  const from = parseDate(dateFrom) ?? subDays(new Date(), 29)
+  const from = parseDate(dateFrom) ?? subDaysWIB(new Date(), 29)
   const to = parseDate(dateTo) ?? new Date()
 
   // 1. Semua transaksi CONFIRMED dalam periode (Accrual)
@@ -63,7 +71,7 @@ export async function getSalesReport(
 
   function getKey(date: Date): string {
     if (groupBy === "month") return formatDateWIB(date).slice(0, 7) // YYYY-MM
-    if (groupBy === "week") return formatDateWIB(startOfWeek(date, { weekStartsOn: 1 }))
+    if (groupBy === "week") return formatDateWIB(startOfWeekWIB(date, 1))
     return formatDateWIB(date)
   }
 
@@ -108,9 +116,11 @@ export async function getSalesReport(
   const totalNewDebt = transactions.reduce((s, t) => s + Number(t.debtAmount), 0)
 
   // Periode sebelumnya untuk perbandingan (accrual)
-  const periodMs = to.getTime() - from.getTime()
-  const prevFrom = new Date(from.getTime() - periodMs)
-  const prevTo = new Date(from.getTime() - 1)
+  const fromBoundary = startOfDayWIB(from)
+  const toBoundary = endOfDayWIB(to)
+  const periodMs = toBoundary.getTime() - fromBoundary.getTime()
+  const prevTo = new Date(fromBoundary.getTime() - 1)
+  const prevFrom = new Date(prevTo.getTime() - periodMs)
 
   const prevTrx = await prisma.transaction.aggregate({
     where: {
@@ -145,7 +155,7 @@ export async function getProductReport(
   dateTo?: string,
   categoryId?: string
 ): Promise<ProductReportItem[]> {
-  const from = parseDate(dateFrom) ?? subDays(new Date(), 29)
+  const from = parseDate(dateFrom) ?? subDaysWIB(new Date(), 29)
   const to = parseDate(dateTo) ?? new Date()
 
   const items = await prisma.transactionItem.findMany({
@@ -189,11 +199,11 @@ export async function getProductReport(
 }
 
 function getReportDates(from: Date, to: Date): string[] {
-  const dayCount = differenceInCalendarDays(startOfDayWIB(to), startOfDayWIB(from)) + 1
+  const dayCount = differenceInCalendarDaysWIB(to, from) + 1
   if (dayCount < 1) throw new ValidationError("Rentang tanggal tidak valid")
   if (dayCount > 31) throw new ValidationError("Rentang tanggal maksimal 1 bulan")
 
-  return Array.from({ length: dayCount }, (_, i) => formatDateWIB(addDays(startOfDayWIB(from), i)))
+  return Array.from({ length: dayCount }, (_, i) => formatDateWIB(addDaysWIB(startOfDayWIB(from), i)))
 }
 
 function emptyQtyMap(dates: string[]) {
@@ -206,7 +216,7 @@ export async function getPartyProductMatrixReport(params: {
   dateFrom?: string
   dateTo?: string
 }): Promise<PartyProductMatrixReport> {
-  const from = parseDate(params.dateFrom) ?? subDays(new Date(), 29)
+  const from = parseDate(params.dateFrom) ?? subDaysWIB(new Date(), 29)
   const to = parseDate(params.dateTo) ?? new Date()
   const dates = getReportDates(from, to)
   const fromBoundary = startOfDayWIB(from)
@@ -372,7 +382,7 @@ export async function getProfitReport(
   dateFrom?: string,
   dateTo?: string
 ): Promise<ProfitReport> {
-  const from = parseDate(dateFrom) ?? subDays(new Date(), 29)
+  const from = parseDate(dateFrom) ?? subDaysWIB(new Date(), 29)
   const to = parseDate(dateTo) ?? new Date()
 
   // Semua transaksi CONFIRMED (Accrual)

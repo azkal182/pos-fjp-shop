@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect } from "react"
 import { Plus, AlertTriangle } from "lucide-react"
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { PageWrapper } from "@/components/layout/PageWrapper"
 import { ProductTable } from "@/features/products/components/ProductTable"
@@ -59,25 +60,25 @@ function ProductsPageContent() {
     >
       {/* Low stock alert banner */}
       {lowStockCount > 0 && (
-        <div className="flex items-center justify-between rounded-lg bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-900/50 px-4 py-3">
-          <div className="flex items-center gap-2 text-yellow-700 dark:text-yellow-400">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span className="text-sm font-medium">
-              {lowStockCount} produk memiliki stok di bawah minimum
-            </span>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs border-yellow-300 text-yellow-700 hover:bg-yellow-100 dark:border-yellow-700 dark:text-yellow-400"
-            onClick={() => {
-              setFilter("isActive", "true")
-              setFilter("lowStock", "true")
-            }}
-          >
-            Lihat Stok Rendah
-          </Button>
-        </div>
+        <Alert className="bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-900/50 text-yellow-700 dark:text-yellow-400">
+          <AlertTriangle />
+          <AlertTitle className="py-1">
+            {lowStockCount} produk memiliki stok di bawah minimum
+          </AlertTitle>
+          <AlertAction>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs border-yellow-300 text-yellow-700 hover:bg-yellow-100 dark:border-yellow-700 dark:text-yellow-400"
+              onClick={() => {
+                setFilter("isActive", "true")
+                setFilter("lowStock", "true")
+              }}
+            >
+              Lihat Stok Rendah
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
 
       <ProductTable

@@ -48,11 +48,11 @@ export function SalesCard({
     <Card className={borderColor}>
       <CardContent className="p-5">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{title}</p>
-        <div className="mt-1.5">
+        <div className="mt-1.5 min-w-0">
           {isCount ? (
-            <p className={`text-3xl font-bold ${valueColor}`}>{value.toLocaleString("id-ID")}</p>
+            <p className={`text-2xl xl:text-3xl font-bold tabular-nums ${valueColor}`}>{value.toLocaleString("id-ID")}</p>
           ) : (
-            <CurrencyDisplay amount={value} className={`text-2xl font-bold ${valueColor}`} />
+            <CurrencyDisplay amount={value} className={`block truncate text-xl xl:text-2xl font-bold ${valueColor}`} />
           )}
         </div>
         {subtitle && (
@@ -60,7 +60,7 @@ export function SalesCard({
         )}
         {hasChange && (
           <div className={`flex items-center gap-1 mt-1.5 text-xs font-medium ${
-            isNeutral ? "text-muted-foreground" : isPositive ? "text-green-600" : "text-red-600"
+            isNeutral ? "text-muted-foreground" : isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
           }`}>
             {isNeutral ? (
               <Minus className="h-3.5 w-3.5" />

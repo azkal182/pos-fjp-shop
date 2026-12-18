@@ -1,9 +1,8 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
 import { COLORS, PDF_PAGE_SIZE_F4, formatRp, shared } from "@/lib/pdf/styles"
 import { PdfFooter } from "@/lib/pdf/PdfFooter"
 import { PdfHeader } from "@/lib/pdf/PdfHeader"
+import { formatWIB } from "@/lib/timezone"
 import type {
   CustomerProductHistoryReport,
   CustomerProductHistoryRow,
@@ -18,15 +17,11 @@ interface CustomerProductHistoryPdfProps {
 }
 
 function formatPeriod(dateFrom: string, dateTo: string): string {
-  try {
-    return `${format(new Date(dateFrom), "dd MMM yyyy", { locale: idLocale })} - ${format(new Date(dateTo), "dd MMM yyyy", { locale: idLocale })}`
-  } catch {
-    return `${dateFrom} - ${dateTo}`
-  }
+  return `${formatWIB(dateFrom, "dd MMM yyyy")} - ${formatWIB(dateTo, "dd MMM yyyy")}`
 }
 
 function formatDate(date: Date): string {
-  return format(new Date(date), "dd MMM yyyy", { locale: idLocale })
+  return formatWIB(date, "dd MMM yyyy")
 }
 
 function formatQty(row: CustomerProductHistoryRow): string {

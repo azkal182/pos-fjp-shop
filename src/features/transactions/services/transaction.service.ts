@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { NotFoundError } from "@/lib/exceptions"
 import { calculatePagination } from "@/lib/api-response"
+import { parseDateWIB, startOfDayWIB, endOfDayWIB } from "@/lib/timezone"
 
 export interface TransactionFilter {
   customerId?: string
@@ -26,8 +27,8 @@ export async function getAllTransactions(filter: TransactionFilter = {}) {
     ),
     ...((dateFrom || dateTo) && {
       transactionDate: {
-        ...(dateFrom && { gte: new Date(dateFrom) }),
-        ...(dateTo && { lte: new Date(dateTo) }),
+        ...(dateFrom && { gte: startOfDayWIB(parseDateWIB(dateFrom)) }),
+        ...(dateTo && { lte: endOfDayWIB(parseDateWIB(dateTo)) }),
       },
     }),
   }

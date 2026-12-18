@@ -1,20 +1,32 @@
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { FileQuestion } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center space-y-4">
-        <FileQuestion className="h-16 w-16 text-muted-foreground/30 mx-auto" />
-        <div>
-          <h1 className="text-4xl font-bold">404</h1>
-          <p className="text-muted-foreground mt-2">Halaman tidak ditemukan</p>
-        </div>
-        <Button asChild>
-          <Link href="/">Kembali ke Dashboard</Link>
-        </Button>
-      </div>
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <Empty className="max-w-md border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileQuestion />
+          </EmptyMedia>
+          <EmptyTitle className="text-2xl font-bold">404</EmptyTitle>
+          <EmptyDescription>Halaman tidak ditemukan</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button asChild>
+            <Link href="/">Kembali ke Dashboard</Link>
+          </Button>
+        </EmptyContent>
+      </Empty>
     </div>
   )
 }

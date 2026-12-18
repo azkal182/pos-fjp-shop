@@ -16,8 +16,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge"
 import { DateRangePicker } from "@/components/shared/DateRangePicker"
 import { SearchInput } from "@/components/shared/SearchInput"
 import { Pagination } from "@/components/shared/Pagination"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface Transaction {
@@ -69,16 +68,18 @@ export function TransactionTable({
       header: "Tanggal",
       render: (row) => (
         <span className="text-sm text-muted-foreground">
-          {format(new Date(row.transactionDate), "dd MMM yyyy HH:mm", { locale: idLocale })}
+          {formatWIB(row.transactionDate, "dd MMM yyyy HH:mm")}
         </span>
       ),
     },
     {
       header: "Total",
+      className: "text-right",
       render: (row) => <CurrencyDisplay amount={Number(row.totalAmount)} className="font-semibold" />,
     },
     {
       header: "Bayar",
+      className: "text-right",
       render: (row) => <CurrencyDisplay amount={Number(row.paidAmount)} className="text-sm" />,
     },
     {
@@ -98,18 +99,18 @@ export function TransactionTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
         <SearchInput
           value={filters.search}
           onChange={(v) => onFilterChange("search", v)}
           placeholder="Cari kode atau customer..."
-          className="w-56"
+          className="w-full sm:w-56"
         />
         <Select
           value={filters.paymentStatus || "all"}
           onValueChange={(v) => onFilterChange("paymentStatus", v === "all" ? "" : v)}
         >
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-full sm:w-40">
             <SelectValue placeholder="Semua Status" />
           </SelectTrigger>
           <SelectContent>
@@ -123,7 +124,7 @@ export function TransactionTable({
           value={{ from: filters.dateFrom, to: filters.dateTo }}
           onChange={onDateRangeChange}
           placeholder="Filter tanggal..."
-          className="w-64"
+          className="w-full sm:w-64"
         />
       </div>
 

@@ -8,9 +8,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import { Spinner } from "@/components/ui/spinner"
+import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog"
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner"
 import { createUserSchema, updateUserSchema, type CreateUserInput, type UpdateUserInput } from "../schemas/user.schema"
 
 interface UserFormProps {
@@ -59,27 +65,31 @@ export function UserForm({ open, onOpenChange, defaultValues, onSubmit, isLoadin
           {mode === "create" && (
             <div className="space-y-2">
               <Label htmlFor="u-password">Password</Label>
-              <div className="relative">
-                <Input
+              <InputGroup>
+                <InputGroupInput
                   id="u-password"
                   type={showPassword ? "text" : "password"}
                   {...register("password")}
                   placeholder="Min. 8 karakter"
-                  className="pr-10"
                   aria-invalid={!!errors.password}
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
               {errors.password && <p className="text-xs text-destructive">{String(errors.password.message)}</p>}
             </div>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={handleClose} disabled={isLoading}>Batal</Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading && <LoadingSpinner size="sm" className="mr-2" />}
+              {isLoading && <Spinner className="mr-2" />}
               {mode === "create" ? "Tambah" : "Simpan"}
             </Button>
           </DialogFooter>

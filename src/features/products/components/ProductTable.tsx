@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Pencil, PowerOff, Eye } from "lucide-react"
 import Link from "next/link"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -16,6 +17,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog"
 import { SearchInput } from "@/components/shared/SearchInput"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { Pagination } from "@/components/shared/Pagination"
+import { StatusBadge } from "@/components/shared/StatusBadge"
 import { StockBadge } from "./StockBadge"
 import { ProductForm } from "./ProductForm"
 import { useToast } from "@/hooks/useToast"
@@ -110,7 +112,7 @@ export function ProductTable({
     {
       header: "Kode",
       render: (row) => (
-        <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{row.code}</span>
+        <Badge variant="secondary" className="font-mono text-xs">{row.code}</Badge>
       ),
     },
     {
@@ -124,10 +126,12 @@ export function ProductTable({
     },
     {
       header: "Harga Beli",
+      className: "text-right",
       render: (row) => <CurrencyDisplay amount={Number(row.buyPrice)} />,
     },
     {
       header: "Harga Jual",
+      className: "text-right",
       render: (row) => <CurrencyDisplay amount={Number(row.sellPrice)} />,
     },
     {
@@ -136,15 +140,7 @@ export function ProductTable({
     },
     {
       header: "Status",
-      render: (row) => (
-        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-          row.isActive
-            ? "bg-green-100 text-green-800 border-green-200"
-            : "bg-gray-100 text-gray-600 border-gray-200"
-        }`}>
-          {row.isActive ? "Aktif" : "Nonaktif"}
-        </span>
-      ),
+      render: (row) => <StatusBadge status={row.isActive ? "ACTIVE" : "INACTIVE"} />,
     },
     {
       header: "Aksi",
@@ -184,18 +180,18 @@ export function ProductTable({
   return (
     <div className="space-y-4">
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
         <SearchInput
           value={filters.search}
           onChange={(v) => onFilterChange("search", v)}
           placeholder="Cari nama atau kode..."
-          className="w-64"
+          className="w-full sm:w-64"
         />
         <Select
           value={filters.categoryId || "all"}
           onValueChange={(v) => onFilterChange("categoryId", v === "all" ? "" : v)}
         >
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-44">
             <SelectValue placeholder="Semua Kategori" />
           </SelectTrigger>
           <SelectContent>
@@ -210,7 +206,7 @@ export function ProductTable({
             value={filters.vendorId || "all"}
             onValueChange={(v) => onFilterChange("vendorId", v === "all" ? "" : v)}
           >
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-full sm:w-44">
               <SelectValue placeholder="Semua Vendor" />
             </SelectTrigger>
             <SelectContent>
@@ -225,7 +221,7 @@ export function ProductTable({
           value={filters.isActive || "all"}
           onValueChange={(v) => onFilterChange("isActive", v === "all" ? "" : v)}
         >
-          <SelectTrigger className="w-36">
+          <SelectTrigger className="w-full sm:w-36">
             <SelectValue placeholder="Semua Status" />
           </SelectTrigger>
           <SelectContent>
@@ -238,7 +234,7 @@ export function ProductTable({
           value={filters.lowStock === "true" ? "true" : "all"}
           onValueChange={(v) => onFilterChange("lowStock", v === "all" ? "" : v)}
         >
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-44">
             <SelectValue placeholder="Semua Stok" />
           </SelectTrigger>
           <SelectContent>

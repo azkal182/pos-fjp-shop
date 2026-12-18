@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { LoadingSpinner } from "./LoadingSpinner"
+import { Spinner } from "@/components/ui/spinner"
 
 interface ConfirmDialogProps {
   open: boolean
@@ -49,13 +49,16 @@ export function ConfirmDialog({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isLoading}
-            className={
-              variant === "destructive"
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : undefined
-            }
+            variant={variant === "destructive" ? "destructive" : "default"}
           >
-            {isLoading ? <LoadingSpinner size="sm" /> : confirmLabel}
+            {isLoading ? (
+              <>
+                <Spinner />
+                Memproses...
+              </>
+            ) : (
+              confirmLabel
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

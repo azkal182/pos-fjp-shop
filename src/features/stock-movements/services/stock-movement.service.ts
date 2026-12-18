@@ -3,6 +3,7 @@ import { prisma as globalPrisma } from "@/lib/prisma"
 import { log } from "@/lib/logger"
 import { calculatePagination } from "@/lib/api-response"
 import { ValidationError } from "@/lib/exceptions"
+import { parseDateWIB, startOfDayWIB, endOfDayWIB } from "@/lib/timezone"
 
 type TxClient = Omit<
   PrismaClient,
@@ -85,8 +86,8 @@ export async function getAllStockMovements(filter: StockMovementFilter = {}) {
     ...(type && { type }),
     ...((dateFrom || dateTo) && {
       createdAt: {
-        ...(dateFrom && { gte: new Date(dateFrom) }),
-        ...(dateTo && { lte: new Date(dateTo) }),
+        ...(dateFrom && { gte: startOfDayWIB(parseDateWIB(dateFrom)) }),
+        ...(dateTo && { lte: endOfDayWIB(parseDateWIB(dateTo)) }),
       },
     }),
   }

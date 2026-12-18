@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Download, Search } from "lucide-react"
 import { differenceInCalendarDays, format, subDays } from "date-fns"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { DateRangePicker } from "@/components/shared/DateRangePicker"
+import { EmptyState } from "@/components/shared/EmptyState"
 import {
   Select,
   SelectContent,
@@ -12,6 +14,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { DataTable, type Column } from "@/components/shared/DataTable"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -144,7 +154,7 @@ export function ProductReport() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-lg border bg-card p-3">
+      <Card className="p-3 gap-3">
         <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
           <Select value={mode} onValueChange={(v) => setMode(v as ProductReportMode)}>
             <SelectTrigger className="w-full sm:w-44">
@@ -211,9 +221,17 @@ export function ProductReport() {
         {mode !== "global" && !isMatrixRangeValid && (
           <p className="text-xs text-destructive">Range tanggal untuk rekap customer/vendor maksimal 1 bulan.</p>
         )}
-      </div>
+      </Card>
 
-      {isLoading ? <Skeleton className="h-48 w-full" /> : mode === "global" ? (
+      {isLoading ? (
+        <Card>
+          <CardContent className="space-y-3 py-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : mode === "global" ? (
         <DataTable
           columns={globalColumns}
           data={globalRows}
@@ -230,43 +248,42 @@ export function ProductReport() {
 function ProductMatrixTable({ data }: { data: PartyProductMatrixReport | null }) {
   if (!data || data.rows.length === 0) {
     return (
-      <div className="rounded-lg border bg-card p-8 text-center">
-        <p className="text-sm text-muted-foreground">Tidak ada data rekap produk</p>
-      </div>
+      <EmptyState
+        title="Tidak ada data rekap produk"
+        className="rounded-lg border bg-card"
+      />
     )
   }
 
   return (
-    <div className="rounded-lg border bg-card overflow-hidden">
+    <Card className="gap-0 py-0">
       <div className="px-4 py-3 border-b bg-muted/30">
         <p className="text-sm font-semibold">{data.partyName}</p>
         <p className="text-xs text-muted-foreground">{data.dateFrom} s/d {data.dateTo}</p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-max text-sm">
-          <thead className="bg-muted/40 text-xs text-muted-foreground">
-            <tr className="border-b">
-              <th className="px-3 py-2 text-left w-12" rowSpan={2}>No</th>
-              <th className="px-3 py-2 text-left min-w-[220px]" rowSpan={2}>Nama Barang</th>
-              <th className="px-3 py-2 text-center" colSpan={data.dates.length}>Jumlah Menurut Tanggal</th>
-              <th className="px-3 py-2 text-right" rowSpan={2}>Total</th>
-              <th className="px-3 py-2 text-right" rowSpan={2}>Stock</th>
-              <th className="px-3 py-2 text-right" rowSpan={2}>Harga</th>
-            </tr>
-            <tr className="border-b">
-              {data.dates.map((date) => (
-                <th key={date} className="px-2 py-2 text-center min-w-10">{Number(date.slice(-2))}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((row, index) => (
-              <ProductMatrixRow key={row.productId} row={row} dates={data.dates} index={index} />
+      <Table className="min-w-max">
+        <TableHeader className="bg-muted/40 text-xs text-muted-foreground">
+          <TableRow>
+            <TableHead className="px-3 w-12" rowSpan={2}>No</TableHead>
+            <TableHead className="px-3 min-w-[220px]" rowSpan={2}>Nama Barang</TableHead>
+            <TableHead className="px-3 text-center" colSpan={data.dates.length}>Jumlah Menurut Tanggal</TableHead>
+            <TableHead className="px-3 text-right" rowSpan={2}>Total</TableHead>
+            <TableHead className="px-3 text-right" rowSpan={2}>Stock</TableHead>
+            <TableHead className="px-3 text-right" rowSpan={2}>Harga</TableHead>
+          </TableRow>
+          <TableRow>
+            {data.dates.map((date) => (
+              <TableHead key={date} className="px-2 text-center min-w-10">{Number(date.slice(-2))}</TableHead>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.rows.map((row, index) => (
+            <ProductMatrixRow key={row.productId} row={row} dates={data.dates} index={index} />
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
   )
 }
 
@@ -280,22 +297,22 @@ function ProductMatrixRow({
   index: number
 }) {
   return (
-    <tr className="border-b last:border-b-0 hover:bg-muted/20">
-      <td className="px-3 py-2 text-muted-foreground">{index + 1}</td>
-      <td className="px-3 py-2">
+    <TableRow className="hover:bg-muted/20">
+      <TableCell className="px-3 text-muted-foreground">{index + 1}</TableCell>
+      <TableCell className="px-3">
         <p className="font-medium">{row.productName}</p>
         <p className="text-xs text-muted-foreground font-mono">{row.productCode} · {row.unit}</p>
-      </td>
+      </TableCell>
       {dates.map((date) => (
-        <td key={date} className="px-2 py-2 text-center tabular-nums">
+        <TableCell key={date} className="px-2 text-center tabular-nums">
           {formatQty(row.quantitiesByDate[date] ?? 0)}
-        </td>
+        </TableCell>
       ))}
-      <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatQty(row.totalQty)}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{formatQty(row.stock)}</td>
-      <td className="px-3 py-2 text-right">
+      <TableCell className="px-3 text-right font-semibold tabular-nums">{formatQty(row.totalQty)}</TableCell>
+      <TableCell className="px-3 text-right tabular-nums">{formatQty(row.stock)}</TableCell>
+      <TableCell className="px-3 text-right">
         <CurrencyDisplay amount={row.averagePrice} className="text-sm font-medium" />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   )
 }

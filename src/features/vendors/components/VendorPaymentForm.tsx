@@ -3,18 +3,25 @@
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Spinner } from "@/components/ui/spinner"
+import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { useToast } from "@/hooks/useToast"
@@ -141,7 +148,7 @@ export function VendorPaymentForm({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Bayar Hutang ke Vendor</DialogTitle>
           <DialogDescription>
@@ -150,7 +157,8 @@ export function VendorPaymentForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0 gap-4">
+          <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Total hutang */}
           {totalOutstanding !== null && (
             <div className="flex items-center justify-between rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 px-3 py-2.5">
@@ -173,15 +181,19 @@ export function VendorPaymentForm({
           {/* Nominal */}
           <div className="space-y-2">
             <Label>Nominal Pembayaran</Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-              <Input
-                type="number" min={1} placeholder="0"
-                className="pl-9 text-lg font-semibold h-11"
+            <InputGroup className="h-11">
+              <InputGroupAddon align="inline-start">
+                <InputGroupText>Rp</InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
+                type="number"
+                min={1}
+                placeholder="0"
+                className="text-lg font-semibold"
                 {...register("amount", { valueAsNumber: true })}
                 autoFocus
               />
-            </div>
+            </InputGroup>
             {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
             {overpayAmount > 0 && (
               <p className="text-xs text-blue-700 dark:text-blue-400">
@@ -193,19 +205,21 @@ export function VendorPaymentForm({
           {/* Metode bayar */}
           <div className="space-y-2">
             <Label>Metode Pembayaran</Label>
-            <div className="grid grid-cols-2 gap-2">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={watch("paymentMethod")}
+              onValueChange={(v) => {
+                if (v) setValue("paymentMethod", v as "CASH" | "TRANSFER")
+              }}
+              className="grid w-full grid-cols-2"
+            >
               {["CASH", "TRANSFER"].map((m) => (
-                <button
-                  key={m} type="button"
-                  onClick={() => setValue("paymentMethod", m as "CASH" | "TRANSFER")}
-                  className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                    watch("paymentMethod") === m ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                  }`}
-                >
+                <ToggleGroupItem key={m} value={m} className="w-full">
                   {m === "CASH" ? "Tunai" : "Transfer"}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
 
           {/* FIFO Preview */}
@@ -239,14 +253,15 @@ export function VendorPaymentForm({
             <Label>Catatan <span className="text-muted-foreground">(opsional)</span></Label>
             <Textarea placeholder="Catatan pembayaran..." rows={2} {...register("notes")} />
           </div>
+          </div>
 
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="flex-1" onClick={handleClose} disabled={isSubmitting}>Batal</Button>
-            <Button type="submit" className="flex-1" disabled={isSubmitting || !amount || amount <= 0}>
-              {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>Batal</Button>
+            <Button type="submit" disabled={isSubmitting || !amount || amount <= 0}>
+              {isSubmitting && <Spinner className="mr-2" />}
               Konfirmasi Pembayaran
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

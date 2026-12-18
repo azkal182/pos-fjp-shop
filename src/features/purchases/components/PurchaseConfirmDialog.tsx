@@ -7,15 +7,19 @@
  */
 
 import { useState } from "react"
-import { CheckCircle2, AlertCircle, Loader2, ImageIcon } from "lucide-react"
+import { CheckCircle2, AlertCircle, ImageIcon } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { ImageUpload } from "@/components/shared/ImageUpload"
@@ -93,7 +97,7 @@ export function PurchaseConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {isDebt ? (
@@ -108,7 +112,7 @@ export function PurchaseConfirmDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Info vendor & tanggal */}
           <div className="rounded-lg bg-muted/40 border p-3 space-y-1.5 text-sm">
             <div className="flex justify-between">
@@ -186,21 +190,24 @@ export function PurchaseConfirmDialog({
           </div>
 
           {/* Status badge */}
-          <div className={`rounded-lg p-3 text-sm font-medium flex items-center gap-2 ${
-            isFullPaid
-              ? "bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/50 text-green-700 dark:text-green-400"
-              : overpay > 0
-              ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/50 text-blue-700 dark:text-blue-400"
-              : "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-900/50 text-orange-700 dark:text-orange-400"
-          }`}>
-            {isFullPaid ? (
-              <><CheckCircle2 className="h-4 w-4 shrink-0" /> Pembelian akan dicatat sebagai LUNAS</>
-            ) : overpay > 0 ? (
-              <><CheckCircle2 className="h-4 w-4 shrink-0" /> Kelebihan Rp {overpay.toLocaleString("id-ID")} otomatis jadi deposit vendor</>
-            ) : (
-              <><AlertCircle className="h-4 w-4 shrink-0" /> Hutang Rp {debtAmount.toLocaleString("id-ID")} akan dicatat ke buku hutang vendor</>
-            )}
-          </div>
+          <Alert
+            className={
+              isFullPaid
+                ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900/50 text-green-700 dark:text-green-400"
+                : overpay > 0
+                ? "bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 text-blue-700 dark:text-blue-400"
+                : "bg-orange-50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-900/50 text-orange-700 dark:text-orange-400"
+            }
+          >
+            {isFullPaid || overpay > 0 ? <CheckCircle2 /> : <AlertCircle />}
+            <AlertDescription className="text-current font-medium">
+              {isFullPaid
+                ? "Pembelian akan dicatat sebagai LUNAS"
+                : overpay > 0
+                ? `Kelebihan Rp ${overpay.toLocaleString("id-ID")} otomatis jadi deposit vendor`
+                : `Hutang Rp ${debtAmount.toLocaleString("id-ID")} akan dicatat ke buku hutang vendor`}
+            </AlertDescription>
+          </Alert>
 
           <Separator />
 
@@ -208,9 +215,9 @@ export function PurchaseConfirmDialog({
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <ImageIcon className={`h-4 w-4 ${showError ? "text-destructive" : "text-muted-foreground"}`} />
-              <p className={`text-sm font-medium ${showError ? "text-destructive" : ""}`}>
+              <Label className={showError ? "text-destructive" : undefined}>
                 Foto Nota Vendor
-              </p>
+              </Label>
               <span className="text-xs font-semibold text-destructive">* wajib</span>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -234,30 +241,28 @@ export function PurchaseConfirmDialog({
               </p>
             )}
           </div>
-
-          {/* Actions */}
-          <div className="flex gap-2 pt-1">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={handleClose}
-              disabled={isSubmitting}
-            >
-              Periksa Lagi
-            </Button>
-            <Button
-              className="flex-1 gap-2"
-              onClick={handleConfirm}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> Menyimpan...</>
-              ) : (
-                <><CheckCircle2 className="h-4 w-4" /> Ya, Simpan</>
-              )}
-            </Button>
-          </div>
         </div>
+
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={handleClose}
+            disabled={isSubmitting}
+          >
+            Periksa Lagi
+          </Button>
+          <Button
+            className="gap-2"
+            onClick={handleConfirm}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <><Spinner /> Menyimpan...</>
+            ) : (
+              <><CheckCircle2 className="h-4 w-4" /> Ya, Simpan</>
+            )}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

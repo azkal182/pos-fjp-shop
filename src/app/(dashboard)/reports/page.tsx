@@ -12,13 +12,15 @@ export default function ReportsPage() {
   return (
     <PageWrapper title="Laporan">
       <Tabs defaultValue="sales">
-        <TabsList className="w-full sm:w-auto">
-          <TabsTrigger value="sales">Penjualan</TabsTrigger>
-          <TabsTrigger value="products">Produk</TabsTrigger>
-          <TabsTrigger value="debts">Hutang</TabsTrigger>
-          <TabsTrigger value="profit">Profit</TabsTrigger>
-          <TabsTrigger value="assets">Assets</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto pb-1">
+          <TabsList className="w-max sm:w-auto">
+            <TabsTrigger value="sales">Penjualan</TabsTrigger>
+            <TabsTrigger value="products">Produk</TabsTrigger>
+            <TabsTrigger value="debts">Hutang</TabsTrigger>
+            <TabsTrigger value="profit">Profit</TabsTrigger>
+            <TabsTrigger value="assets">Assets</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="sales" className="mt-6">
           <SalesReport />

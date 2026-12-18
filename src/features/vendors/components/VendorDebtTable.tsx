@@ -11,8 +11,7 @@ import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { Pagination } from "@/components/shared/Pagination"
 import { VendorPaymentForm } from "./VendorPaymentForm"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import type { PaginationMeta } from "@/types"
 
 interface VendorDebt {
@@ -80,7 +79,7 @@ export function VendorDebtTable({
       header: "Tanggal",
       render: (row) => (
         <span className="text-xs text-muted-foreground">
-          {format(new Date(row.debtDate), "dd MMM yyyy", { locale: idLocale })}
+          {formatWIB(row.debtDate, "dd MMM yyyy")}
         </span>
       ),
     },

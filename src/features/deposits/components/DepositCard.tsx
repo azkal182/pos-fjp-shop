@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Wallet, ArrowDownLeft, Loader2 } from "lucide-react"
+import { Wallet, ArrowDownLeft } from "lucide-react"
 import { z } from "zod"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog"
@@ -169,37 +176,43 @@ export function DepositCard({ partyType, partyId, refreshKey }: DepositCardProps
             </div>
             <div className="space-y-2">
               <Label>Nominal Dikembalikan</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-                <Input
-                  type="number" min={1} max={Number(returnTarget?.balance ?? 0)}
-                  className="pl-9 h-11 text-lg font-semibold"
+              <InputGroup className="h-11">
+                <InputGroupAddon align="inline-start">
+                  <InputGroupText>Rp</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="number"
+                  min={1}
+                  max={Number(returnTarget?.balance ?? 0)}
+                  className="text-lg font-semibold"
                   {...register("amount", { valueAsNumber: true })}
                   autoFocus
                 />
-              </div>
+              </InputGroup>
               {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>Metode Pengembalian</Label>
-              <div className="grid grid-cols-2 gap-2">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={watch("paymentMethod")}
+                onValueChange={(v) => {
+                  if (v) setValue("paymentMethod", v as "CASH" | "TRANSFER")
+                }}
+                className="grid w-full grid-cols-2"
+              >
                 {["CASH", "TRANSFER"].map((m) => (
-                  <button
-                    key={m} type="button"
-                    onClick={() => setValue("paymentMethod", m as "CASH" | "TRANSFER")}
-                    className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                      watch("paymentMethod") === m ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                    }`}
-                  >
+                  <ToggleGroupItem key={m} value={m} className="w-full">
                     {m === "CASH" ? "Tunai" : "Transfer"}
-                  </button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setReturnTarget(null)} disabled={isReturning}>Batal</Button>
               <Button type="submit" disabled={isReturning}>
-                {isReturning && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {isReturning && <Spinner className="mr-2" />}
                 Kembalikan
               </Button>
             </DialogFooter>

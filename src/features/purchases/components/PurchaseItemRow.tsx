@@ -1,11 +1,31 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { Trash2, Package, Tag, AlertCircle } from "lucide-react"
 import { useFormContext } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@/components/ui/popover"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import { Spinner } from "@/components/ui/spinner"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
+import { cn } from "@/lib/utils"
 import type { CreatePurchaseInput } from "../schemas/purchase.schema"
 
 interface Product {
@@ -28,10 +48,10 @@ export function PurchaseItemRow({ index, onRemove, vendorId }: PurchaseItemRowPr
   const [products, setProducts] = useState<Product[]>([])
   const [search, setSearch] = useState("")
   const [showDropdown, setShowDropdown] = useState(false)
+  const [isSearching, setIsSearching] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [catalogPrice, setCatalogPrice] = useState<number | null>(null)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const listRef = useRef<HTMLDivElement>(null)
 
   // Baca nilai langsung dari watch (bukan useWatch) agar tidak trigger re-render parent
   const qty = watch(`items.${index}.quantity`) ?? 1
@@ -51,7 +71,8 @@ export function PurchaseItemRow({ index, onRemove, vendorId }: PurchaseItemRowPr
   }
 
   useEffect(() => {
-    if (!search.trim()) { setProducts([]); setActiveIndex(-1); return }
+    if (!search.trim()) { setProducts([]); setIsSearching(false); setActiveIndex(-1); return }
+    setIsSearching(true)
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({ search, isActive: "true", limit: "8" })
@@ -61,16 +82,10 @@ export function PurchaseItemRow({ index, onRemove, vendorId }: PurchaseItemRowPr
         setProducts(json.data ?? [])
         setActiveIndex(-1)
       } catch { setProducts([]) }
+      finally { setIsSearching(false) }
     }, 300)
     return () => clearTimeout(timer)
   }, [search, vendorId])
-
-  useEffect(() => {
-    if (activeIndex >= 0 && listRef.current) {
-      const item = listRef.current.children[activeIndex] as HTMLElement
-      item?.scrollIntoView({ block: "nearest" })
-    }
-  }, [activeIndex])
 
   async function selectProduct(product: Product) {
     // Set search text dulu sebelum async call agar input langsung terisi
@@ -115,52 +130,66 @@ export function PurchaseItemRow({ index, onRemove, vendorId }: PurchaseItemRowPr
   const isPriceManual = catalogPrice !== null && Number(buyPrice) !== catalogPrice
 
   return (
-    <div className="grid grid-cols-[1fr_72px_130px_90px_36px] gap-2 items-start">
+    <div className="grid grid-cols-1 sm:grid-cols-[1fr_72px_130px_90px_36px] gap-2 items-start">
       {/* Produk search */}
-      <div className="relative">
-        <Input
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setShowDropdown(true) }}
-          onFocus={() => search && setShowDropdown(true)}
-          onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-          onKeyDown={handleKeyDown}
-          placeholder="Cari produk..."
-          className="text-sm"
-          aria-invalid={!!itemErrors?.productId}
-          aria-autocomplete="list"
-          aria-expanded={showDropdown}
-          role="combobox"
-          autoComplete="off"
-        />
+      <div>
+        <Popover open={showDropdown && !!search.trim()} onOpenChange={setShowDropdown}>
+          <PopoverAnchor asChild>
+            <InputGroup>
+              <InputGroupInput
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setShowDropdown(true) }}
+                onFocus={() => search.trim() && setShowDropdown(true)}
+                onKeyDown={handleKeyDown}
+                placeholder="Cari produk..."
+                aria-invalid={!!itemErrors?.productId}
+                aria-autocomplete="list"
+                aria-expanded={showDropdown && !!search.trim()}
+                role="combobox"
+                autoComplete="off"
+              />
+              {isSearching && (
+                <InputGroupAddon align="inline-end">
+                  <Spinner className="size-3.5" />
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          </PopoverAnchor>
 
-        {showDropdown && products.length > 0 && (
-          <div
-            ref={listRef}
-            className="absolute z-50 top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg max-h-52 overflow-y-auto"
-            role="listbox"
+          <PopoverContent
+            align="start"
+            className="w-(--radix-popover-trigger-width) p-0"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
           >
-            {products.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                role="option"
-                aria-selected={i === activeIndex}
-                className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${
-                  i === activeIndex ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-                }`}
-                onMouseDown={(e) => { e.preventDefault(); selectProduct(p) }}
-                onMouseEnter={() => setActiveIndex(i)}
-              >
-                <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <span className="font-medium truncate block">{p.name}</span>
-                  <span className="text-xs text-muted-foreground font-mono">{p.code} · {p.unit}</span>
-                </div>
-                <CurrencyDisplay amount={p.buyPrice} className="text-xs shrink-0 text-muted-foreground" />
-              </button>
-            ))}
-          </div>
-        )}
+            <Command shouldFilter={false}>
+              <CommandList>
+                <CommandEmpty>Produk tidak ditemukan.</CommandEmpty>
+                <CommandGroup>
+                  {products.map((p, i) => (
+                    <CommandItem
+                      key={p.id}
+                      value={p.id}
+                      onSelect={() => selectProduct(p)}
+                      onMouseEnter={() => setActiveIndex(i)}
+                      className={cn(
+                        "flex items-center gap-2 py-2",
+                        i === activeIndex && "bg-muted text-foreground"
+                      )}
+                    >
+                      <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium truncate block">{p.name}</span>
+                        <span className="text-xs text-muted-foreground font-mono">{p.code} · {p.unit}</span>
+                      </div>
+                      <CurrencyDisplay amount={p.buyPrice} className="text-xs shrink-0 text-muted-foreground" />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
 
         {/* Hidden input untuk productId — dikelola via setValue */}
         <input type="hidden" {...register(`items.${index}.productId`)} />
@@ -212,19 +241,18 @@ export function PurchaseItemRow({ index, onRemove, vendorId }: PurchaseItemRowPr
 
       {/* Harga Beli — pakai register saja, TANPA value prop agar tidak konflik */}
       <div>
-        <div className="relative">
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-            Rp
-          </span>
-          <Input
+        <InputGroup className={cn(isPriceFromCatalog && "border-green-400 dark:border-green-600")}>
+          <InputGroupAddon align="inline-start">
+            <InputGroupText className="text-xs">Rp</InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
             type="number"
             min={0}
             placeholder="0"
-            className={`text-sm pl-7 ${isPriceFromCatalog ? "border-green-400 dark:border-green-600" : ""}`}
             aria-invalid={!!itemErrors?.buyPrice}
             {...register(`items.${index}.buyPrice`, { valueAsNumber: true })}
           />
-        </div>
+        </InputGroup>
         {itemErrors?.buyPrice && (
           <p className="text-xs text-destructive mt-1">{itemErrors.buyPrice.message}</p>
         )}

@@ -4,9 +4,11 @@ import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Info, RefreshCw } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import {
   Dialog,
@@ -22,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner"
 import { createProductSchema, editProductSchema, type CreateProductInput, type EditProductInput } from "../schemas/product.schema"
 
 interface Category { id: string; name: string }
@@ -115,14 +116,15 @@ export function ProductForm({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Tambah Produk" : "Edit Produk"}
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="flex flex-col flex-1 min-h-0 gap-4">
+          <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Kode SKU */}
           <div className="space-y-2">
             <Label htmlFor="code">Kode / SKU</Label>
@@ -275,10 +277,12 @@ export function ProductForm({
           </div>
 
           {/* Stok info */}
-          <div className="flex items-start gap-2 rounded-md bg-muted/50 border px-3 py-2.5 text-sm text-muted-foreground">
-            <Info className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>Stok dikelola otomatis melalui Pembelian &amp; Penyesuaian Stok</span>
-          </div>
+          <Alert className="bg-muted/50">
+            <Info />
+            <AlertDescription>
+              Stok dikelola otomatis melalui Pembelian &amp; Penyesuaian Stok
+            </AlertDescription>
+          </Alert>
 
           {/* Status Aktif */}
           {mode === "edit" && (
@@ -293,13 +297,14 @@ export function ProductForm({
               />
             </div>
           )}
+          </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={handleClose} disabled={isLoading}>
               Batal
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading && <LoadingSpinner size="sm" className="mr-2" />}
+              {isLoading && <Spinner className="mr-2" />}
               {mode === "create" ? "Tambah Produk" : "Simpan Perubahan"}
             </Button>
           </DialogFooter>

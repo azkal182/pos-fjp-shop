@@ -1,7 +1,14 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  Pagination as ShadcnPagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
 import type { PaginationMeta } from "@/types"
 
 interface PaginationProps {
@@ -17,55 +24,68 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
   if (totalPages <= 1) return null
 
   const pages = getPageNumbers(page, totalPages)
+  const isFirst = page <= 1
+  const isLast = page >= totalPages
 
   return (
-    <div className="flex items-center justify-between px-2 py-3">
-      <p className="text-sm text-muted-foreground">
-        Menampilkan <span className="font-medium">{from}–{to}</span> dari{" "}
-        <span className="font-medium">{total}</span> data
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-2 py-3">
+      <p className="text-sm text-muted-foreground text-center sm:text-left">
+        Menampilkan <span className="font-medium text-foreground">{from}–{to}</span> dari{" "}
+        <span className="font-medium text-foreground">{total}</span> data
       </p>
 
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => onPageChange(page - 1)}
-          disabled={page <= 1}
-          aria-label="Halaman sebelumnya"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+      <ShadcnPagination className="mx-0 w-auto justify-center sm:justify-end">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#"
+              text="Sebelumnya"
+              aria-disabled={isFirst}
+              tabIndex={isFirst ? -1 : undefined}
+              className={isFirst ? "pointer-events-none opacity-50" : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                if (!isFirst) onPageChange(page - 1)
+              }}
+            />
+          </PaginationItem>
 
-        {pages.map((p, i) =>
-          p === "..." ? (
-            <span key={`ellipsis-${i}`} className="px-2 text-muted-foreground text-sm">
-              ...
-            </span>
-          ) : (
-            <Button
-              key={p}
-              variant={p === page ? "default" : "outline"}
-              size="icon"
-              className="h-8 w-8 text-sm"
-              onClick={() => onPageChange(p as number)}
-            >
-              {p}
-            </Button>
-          )
-        )}
+          {pages.map((p, i) =>
+            p === "..." ? (
+              <PaginationItem key={`ellipsis-${i}`}>
+                <PaginationEllipsis />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={p}>
+                <PaginationLink
+                  href="#"
+                  isActive={p === page}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    if (p !== page) onPageChange(p)
+                  }}
+                >
+                  {p}
+                </PaginationLink>
+              </PaginationItem>
+            )
+          )}
 
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page >= totalPages}
-          aria-label="Halaman berikutnya"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
+          <PaginationItem>
+            <PaginationNext
+              href="#"
+              text="Berikutnya"
+              aria-disabled={isLast}
+              tabIndex={isLast ? -1 : undefined}
+              className={isLast ? "pointer-events-none opacity-50" : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                if (!isLast) onPageChange(page + 1)
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </ShadcnPagination>
     </div>
   )
 }

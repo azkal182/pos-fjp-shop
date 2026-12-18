@@ -216,13 +216,7 @@ export default function ProductDetailPage() {
               <Separator />
               <div className="flex justify-between text-sm items-center">
                 <span className="text-muted-foreground">Status</span>
-                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                  product.isActive
-                    ? "bg-green-100 text-green-800 border-green-200"
-                    : "bg-gray-100 text-gray-600 border-gray-200"
-                }`}>
-                  {product.isActive ? "Aktif" : "Nonaktif"}
-                </span>
+                <StatusBadge status={product.isActive ? "ACTIVE" : "INACTIVE"} />
               </div>
             </CardContent>
           </Card>

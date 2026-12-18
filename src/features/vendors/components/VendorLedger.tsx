@@ -6,8 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay"
-import { format } from "date-fns"
-import { id as idLocale } from "date-fns/locale"
+import { formatWIB } from "@/lib/timezone"
 import { useToast } from "@/hooks/useToast"
 
 interface LedgerEntry {
@@ -205,7 +204,7 @@ export function VendorLedger({ vendorId, refreshKey }: { vendorId: string; refre
                         {TYPE_LABELS[entry.type] ?? entry.type}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {format(new Date(entry.createdAt), "dd MMM yyyy HH:mm", { locale: idLocale })}
+                        {formatWIB(entry.createdAt, "dd MMM yyyy HH:mm")}
                         {entry.notes && ` · ${entry.notes}`}
                       </p>
                     </div>
