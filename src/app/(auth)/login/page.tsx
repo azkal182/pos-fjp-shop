@@ -21,12 +21,12 @@ export default function LoginPage() {
   return (
     <Card className="shadow-lg border-border/80">
       <CardHeader className="items-center text-center space-y-3 pb-2">
-        <div className="mx-auto flex items-center justify-center rounded-xl bg-white dark:bg-zinc-900 border border-border px-5 py-2.5 shadow-2xs">
+        <div className="mx-auto flex items-center justify-center rounded-xl bg-muted/50 dark:bg-zinc-950 border border-border px-5 py-3 shadow-2xs">
           <Image
             src={logoHorizontal}
             alt={APP_NAME}
             height={36}
-            className="object-contain h-9 w-auto"
+            className="object-contain h-9 w-auto dark:invert"
             priority
           />
         </div>

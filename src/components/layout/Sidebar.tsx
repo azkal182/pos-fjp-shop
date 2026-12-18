@@ -71,14 +71,14 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip={APP_NAME}>
               <Link href="/">
-                {/* Logo circle — container putih agar transparan tetap terlihat */}
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-white dark:bg-zinc-900 border border-border/50 overflow-hidden p-0.5 shrink-0">
+                {/* Logo circle — invert di dark mode agar logo monokrom hitam tetap kontras */}
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-muted/60 dark:bg-zinc-950 border border-border/80 overflow-hidden p-1 shrink-0">
                   <Image
                     src={logoCircle}
                     alt={APP_NAME}
                     width={28}
                     height={28}
-                    className="object-contain"
+                    className="object-contain dark:invert"
                     priority
                   />
                 </div>
