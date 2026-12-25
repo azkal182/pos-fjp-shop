@@ -245,8 +245,8 @@ export async function confirmTransaction(
 
   const transaction = await prisma.$transaction(async (tx) => {
     // 1. Update Transaction
-    await tx.transaction.update({
-      where: { id: transactionId },
+    const claimed = await tx.transaction.updateMany({
+      where: { id: transactionId, confirmationStatus: "DRAFT" },
       data: {
         subtotal,
         discountAmount: finalDiscount,
@@ -266,29 +266,35 @@ export async function confirmTransaction(
       },
     })
 
+    if (claimed.count !== 1) {
+      throw new ConflictError("Transaksi sudah dikonfirmasi atau dibatalkan")
+    }
+
     // 2. Update items jika ada perubahan
     if (updatedItems) {
       // Hapus items lama
       await tx.transactionItem.deleteMany({ where: { transactionId } })
-      // Buat items baru
-      for (const item of finalItems) {
-        const product = await tx.product.findUniqueOrThrow({
-          where: { id: item.productId },
-          select: { name: true, buyPrice: true },
-        })
-        await tx.transactionItem.create({
-          data: {
-            transactionId,
-            productId: item.productId,
-            productName: product.name,
-            quantity: item.quantity,
-            sellPrice: item.sellPrice,
-            buyPrice: product.buyPrice,
-            discountAmount: item.discountAmount,
-            subtotal: (item.sellPrice - item.discountAmount) * item.quantity,
-          },
-        })
-      }
+      // Ambil produk dan buat item dalam batch untuk mengurangi round trip.
+      const products = await tx.product.findMany({
+        where: { id: { in: finalItems.map((item) => item.productId) } },
+        select: { id: true, name: true, buyPrice: true },
+      })
+      const productsById = new Map(products.map((product) => [product.id, product]))
+      const itemData = finalItems.map((item) => {
+        const product = productsById.get(item.productId)
+        if (!product) throw new ValidationError("Produk tidak ditemukan")
+        return {
+          transactionId,
+          productId: item.productId,
+          productName: product.name,
+          quantity: item.quantity,
+          sellPrice: item.sellPrice,
+          buyPrice: product.buyPrice,
+          discountAmount: item.discountAmount,
+          subtotal: (item.sellPrice - item.discountAmount) * item.quantity,
+        }
+      })
+      await tx.transactionItem.createMany({ data: itemData })
     }
 
     // 3. Kurangi stock + lepas reservedStock, buat StockMovement
@@ -405,18 +411,19 @@ export async function confirmTransaction(
       )
     }
 
-    log.info("[POS]", "Transaction confirmed", {
-      code: existing.code,
-      transactionId,
-      totalAmount,
-      paidAmount,
-      packingFee,
-      debtAmount,
-      changeAmount: finalChangeAmount,
-      paymentStatus,
-    })
-
     return finalTrx
+  }, { timeout: 60_000 })
+
+  // Hanya catat keberhasilan setelah transaksi database berhasil commit.
+  log.info("[POS]", "Transaction confirmed", {
+    code: existing.code,
+    transactionId,
+    totalAmount,
+    paidAmount,
+    packingFee,
+    debtAmount,
+    changeAmount: Number(transaction.changeAmount),
+    paymentStatus,
   })
 
   return prisma.transaction.findUniqueOrThrow({
