@@ -16,6 +16,7 @@ export interface SalesReport {
   // Accrual
   totalRevenue: number
   totalTransactions: number
+  totalProfit: number
   comparisonRevenue: number
   revenueChange: number
   // Cash Basis

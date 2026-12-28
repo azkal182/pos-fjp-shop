@@ -39,6 +39,8 @@ export async function getSalesReport(
   const from = parseDate(dateFrom) ?? subDaysWIB(new Date(), 29)
   const to = parseDate(dateTo) ?? new Date()
 
+  const profitReport = await getProfitReport(formatDateWIB(from), formatDateWIB(to))
+
   // 1. Semua transaksi CONFIRMED dalam periode (Accrual)
   const transactions = await prisma.transaction.findMany({
     where: {
@@ -138,6 +140,7 @@ export async function getSalesReport(
   return {
     data,
     totalRevenue,
+    totalProfit: profitReport.totalProfit,
     totalTransactions,
     comparisonRevenue,
     revenueChange,

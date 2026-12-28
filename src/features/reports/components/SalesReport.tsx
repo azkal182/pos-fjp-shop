@@ -142,7 +142,7 @@ export function SalesReport() {
               {[
                 { label: "Total Nilai Penjualan", value: data.totalRevenue },
                 { label: "Total Transaksi", value: data.totalTransactions, isCount: true },
-                { label: "Rata-rata / Transaksi", value: data.totalTransactions > 0 ? data.totalRevenue / data.totalTransactions : 0 },
+                { label: "Keuntungan", value: data.totalProfit },
               ].map((item) => (
                 <Card key={item.label} className="py-4">
                   <CardContent>
